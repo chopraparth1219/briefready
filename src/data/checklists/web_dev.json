@@ -1,0 +1,162 @@
+[
+  {
+    "id": "pages",
+    "label": "Pages & Information Architecture",
+    "category": "Scope",
+    "guessCostHours": 14,
+    "aliases": [
+      "pages",
+      "page",
+      "landing page",
+      "home",
+      "about",
+      "contact",
+      "pricing",
+      "sitemap",
+      "screens",
+      "sections",
+      "routes"
+    ],
+    "fallbackAssumption": "a 5-page core marketing site (Home, About, Services, Case Studies, Contact)"
+  },
+  {
+    "id": "payments",
+    "label": "Payments & Checkout Integration",
+    "category": "Commerce",
+    "guessCostHours": 12,
+    "aliases": [
+      "payment",
+      "payments",
+      "stripe",
+      "checkout",
+      "paypal",
+      "ecommerce",
+      "billing",
+      "subscription",
+      "cart",
+      "credit card",
+      "invoice"
+    ],
+    "fallbackAssumption": "no online payment or checkout processing is required in Phase 1"
+  },
+  {
+    "id": "timeline",
+    "label": "Launch Timeline & Milestones",
+    "category": "Schedule",
+    "guessCostHours": 10,
+    "aliases": [
+      "timeline",
+      "deadline",
+      "launch",
+      "weeks",
+      "week",
+      "days",
+      "month",
+      "months",
+      "date",
+      "by friday",
+      "delivery",
+      "schedule",
+      "milestone"
+    ],
+    "fallbackAssumption": "a standard 4-week production sprint starting upon brief lock"
+  },
+  {
+    "id": "budget",
+    "label": "Approved Budget Envelope",
+    "category": "Commercials",
+    "guessCostHours": 9,
+    "aliases": [
+      "budget",
+      "price",
+      "pricing",
+      "cost",
+      "spend",
+      "investment",
+      "rate",
+      "fee",
+      "$",
+      "usd",
+      "eur",
+      "gbp"
+    ],
+    "fallbackAssumption": "a fixed-scope retainer estimate billed 50% upfront and 50% at launch"
+  },
+  {
+    "id": "hosting",
+    "label": "Hosting & Deployment Environment",
+    "category": "Infrastructure",
+    "guessCostHours": 6,
+    "aliases": [
+      "hosting",
+      "host",
+      "vercel",
+      "netlify",
+      "aws",
+      "server",
+      "cloud",
+      "cloudflare",
+      "webflow",
+      "shopify",
+      "wordpress",
+      "deploy"
+    ],
+    "fallbackAssumption": "managed edge hosting on Vercel under the client's billing account"
+  },
+  {
+    "id": "photos",
+    "label": "Photography & Visual Media Assets",
+    "category": "Content",
+    "guessCostHours": 6,
+    "aliases": [
+      "photos",
+      "photo",
+      "photography",
+      "images",
+      "imagery",
+      "media",
+      "video",
+      "assets",
+      "headshots",
+      "gallery"
+    ],
+    "fallbackAssumption": "client will supply high-resolution photography or approve licensed stock imagery"
+  },
+  {
+    "id": "seo",
+    "label": "Technical SEO & Analytics Setup",
+    "category": "Growth",
+    "guessCostHours": 5,
+    "aliases": [
+      "seo",
+      "search engine",
+      "meta",
+      "metadata",
+      "sitemap",
+      "analytics",
+      "google analytics",
+      "ga4",
+      "indexing",
+      "ranking"
+    ],
+    "fallbackAssumption": "foundational on-page SEO metadata, OpenGraph tags, and GA4 snippet installation"
+  },
+  {
+    "id": "domain",
+    "label": "Custom Domain & DNS Access",
+    "category": "Infrastructure",
+    "guessCostHours": 3,
+    "aliases": [
+      "domain",
+      "dns",
+      "url",
+      ".com",
+      ".io",
+      "godaddy",
+      "namecheap",
+      "registrar",
+      "ssl"
+    ],
+    "fallbackAssumption": "client already owns the target domain and will provide DNS registrar access at launch"
+  }
+]

@@ -1,0 +1,989 @@
+import fs from "fs";
+import path from "path";
+import crypto from "crypto";
+import { getSupabaseServerClient } from "./supabase/server";
+import { runAnalysisPipeline } from "./mergeReply";
+import { inferChecklistTemplate } from "./checklists";
+import { hashPassword, sanitizeUser } from "./server-auth";
+import type {
+  BriefRecord,
+  BriefStatus,
+  BriefVersion,
+  GapItem,
+  Niche,
+  SpecialtySummary,
+  StoredUserRecord,
+  UserRecord,
+  UserRole,
+  VerifiedQuoteItem,
+} from "./types";
+
+interface LocalDatabase {
+  users: StoredUserRecord[];
+  briefs: BriefRecord[];
+  versions: BriefVersion[];
+}
+
+export interface BriefChangeNotification {
+  type: "brief_created" | "brief_updated" | "brief_locked";
+  briefId: string;
+  title: string;
+  timestamp: string;
+  summary?: string;
+}
+
+type EventListener = (event: BriefChangeNotification) => void;
+
+const LOCAL_DB_PATH = path.join(process.cwd(), ".briefready-local-db.json");
+
+declare global {
+  var __briefreadyStore: LocalDatabase | undefined;
+  var __briefreadyListeners: Set<EventListener> | undefined;
+}
+
+function getListeners(): Set<EventListener> {
+  if (!globalThis.__briefreadyListeners) {
+    globalThis.__briefreadyListeners = new Set();
+  }
+  return globalThis.__briefreadyListeners;
+}
+
+export function subscribeBriefEvents(listener: EventListener): () => void {
+  const listeners = getListeners();
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+export function emitBriefEvent(event: BriefChangeNotification): void {
+  for (const listener of getListeners()) {
+    try {
+      listener(event);
+    } catch {
+      // ignore closed stream listeners
+    }
+  }
+}
+
+function createSeedUsers(): StoredUserRecord[] {
+  const now = new Date().toISOString();
+  return [
+    {
+      id: "demo-freelancer-01",
+      email: "atelier@briefready.studio",
+      name: "Julian Vance",
+      role: "freelancer",
+      niche: "design",
+      specialty: "Brand Identity & Editorial Design",
+      passwordHash: hashPassword("BriefReady!2026"),
+      created_at: now,
+    },
+    {
+      id: "demo-freelancer-02",
+      email: "marcus.dev@briefready.studio",
+      name: "Marcus Thorne",
+      role: "freelancer",
+      niche: "web_dev",
+      specialty: "Full-Stack Next.js & Commerce Architecture",
+      passwordHash: hashPassword("BriefReady!2026"),
+      created_at: now,
+    },
+    {
+      id: "demo-freelancer-03",
+      email: "claire.copy@briefready.studio",
+      name: "Claire Moreau",
+      role: "freelancer",
+      niche: "copywriting",
+      specialty: "Executive Brand & Conversion Copywriting",
+      passwordHash: hashPassword("BriefReady!2026"),
+      created_at: now,
+    },
+    {
+      id: "demo-client-01",
+      email: "elena@aurelia.com",
+      name: "Elena Vance",
+      role: "client",
+      niche: null,
+      specialty: null,
+      passwordHash: hashPassword("Client!2026"),
+      created_at: now,
+    },
+  ];
+}
+
+function createSeedBriefs(): BriefRecord[] {
+  const now = new Date().toISOString();
+  const sampleDesignSource =
+    "Hi studio team — we are launching Aurelia Atelier next month and need a visual refresh. We already have a primary logo wordmark and want deliverables in Figma so our engineers can inspect spacing. Thinking something sleek and editorial. Let us know what you need to kick off.";
+
+  const sampleWebSource =
+    "Hey! We need a 5 page marketing website on Vercel with Stripe checkout for our boutique wine club. Domain is aureliawine.com. Timeline is 4 weeks and budget is $6,500.";
+
+  return [
+    {
+      id: "demo-design-01",
+      title: "Aurelia Atelier — Visual Identity Refresh",
+      freelancer_id: "demo-freelancer-01",
+      client_id: "demo-client-01",
+      client_name: "Elena Vance",
+      client_email: "elena@aurelia.com",
+      client_notes: "Prefer high-contrast editorial serif aesthetics.",
+      source_text: sampleDesignSource,
+      project_type: "design",
+      specialty: "Brand Identity & Editorial Design",
+      status: "pending_client",
+      created_at: now,
+      updated_at: now,
+      last_client_update_at: null,
+      unread_by_freelancer: false,
+      client_changes: [],
+      llm_mode: "mock",
+      verified_quotes: [
+        {
+          id: "vq-seed-d1",
+          quote: "deliverables in Figma",
+          exactQuote: "deliverables in Figma",
+          topic: "file_formats",
+          status: "confirmed",
+          verified: true,
+          startIndex: sampleDesignSource.indexOf("deliverables in Figma"),
+          endIndex:
+            sampleDesignSource.indexOf("deliverables in Figma") +
+            "deliverables in Figma".length,
+        },
+        {
+          id: "vq-seed-d2",
+          quote: "primary logo wordmark",
+          exactQuote: "primary logo wordmark",
+          topic: "logo",
+          status: "confirmed",
+          verified: true,
+          startIndex: sampleDesignSource.indexOf("primary logo wordmark"),
+          endIndex:
+            sampleDesignSource.indexOf("primary logo wordmark") +
+            "primary logo wordmark".length,
+        },
+        {
+          id: "vq-seed-d3",
+          quote: "next month",
+          exactQuote: "next month",
+          topic: "timeline",
+          status: "amber",
+          verified: true,
+          startIndex: sampleDesignSource.indexOf("next month"),
+          endIndex:
+            sampleDesignSource.indexOf("next month") + "next month".length,
+          demotionReason:
+            "Contains non-committal phrasing — flagged Amber for confirmation.",
+        },
+      ],
+      gaps: [
+        {
+          id: "gap-demo-design-01-file_formats",
+          brief_id: "demo-design-01",
+          checklist_item_id: "file_formats",
+          label: "Deliverable File Formats (Figma / Adobe)",
+          category: "Deliverables",
+          status: "confirmed",
+          quote: "deliverables in Figma",
+          guess_cost_hours: 12,
+          question_text: null,
+          assumption_text: null,
+          client_answer: null,
+          approved_assumption: false,
+        },
+        {
+          id: "gap-demo-design-01-brand_guidelines",
+          brief_id: "demo-design-01",
+          checklist_item_id: "brand_guidelines",
+          label: "Existing Brand Guidelines & Palette",
+          category: "Identity",
+          status: "red",
+          quote: null,
+          guess_cost_hours: 10,
+          question_text:
+            "Could you confirm whether existing brand guidelines or color codes exist?",
+          assumption_text:
+            "If we don't hear from you, we will assume we are establishing a fresh luxury palette and micro-style guide from scratch.",
+          client_answer: null,
+          approved_assumption: false,
+        },
+        {
+          id: "gap-demo-design-01-logo",
+          brief_id: "demo-design-01",
+          checklist_item_id: "logo",
+          label: "Logo System & Marks",
+          category: "Identity",
+          status: "confirmed",
+          quote: "primary logo wordmark",
+          guess_cost_hours: 10,
+          question_text: null,
+          assumption_text: null,
+          client_answer: null,
+          approved_assumption: false,
+        },
+        {
+          id: "gap-demo-design-01-budget",
+          brief_id: "demo-design-01",
+          checklist_item_id: "budget",
+          label: "Design Budget Envelope",
+          category: "Commercials",
+          status: "red",
+          quote: null,
+          guess_cost_hours: 9,
+          question_text: "What is your approved budget envelope for this phase?",
+          assumption_text:
+            "If we don't hear from you, we will assume a fixed design package billed 50% deposit upon kickoff and 50% before final source handoff.",
+          client_answer: null,
+          approved_assumption: false,
+        },
+        {
+          id: "gap-demo-design-01-timeline",
+          brief_id: "demo-design-01",
+          checklist_item_id: "timeline",
+          label: "Delivery Timeline & Review Dates",
+          category: "Schedule",
+          status: "amber",
+          quote: "next month",
+          guess_cost_hours: 8,
+          question_text:
+            'You mentioned "next month" — do you have an exact target launch date?',
+          assumption_text:
+            "If we don't hear from you, we will assume a 3-week creative cycle with 48-hour client feedback turnarounds.",
+          client_answer: null,
+          approved_assumption: false,
+        },
+        {
+          id: "gap-demo-design-01-revisions_limit",
+          brief_id: "demo-design-01",
+          checklist_item_id: "revisions_limit",
+          label: "Included Revision Rounds",
+          category: "Governance",
+          status: "red",
+          quote: null,
+          guess_cost_hours: 7,
+          question_text:
+            "How many consolidated revision rounds do your stakeholders expect?",
+          assumption_text:
+            "If we don't hear from you, we will assume two structured rounds of consolidated revisions per milestone.",
+          client_answer: null,
+          approved_assumption: false,
+        },
+      ],
+    },
+    {
+      id: "demo-web-01",
+      title: "Aurelia Wine Club — Flagship Commerce Build",
+      freelancer_id: "demo-freelancer-02",
+      client_id: "demo-client-01",
+      client_name: "Marcus Sterling",
+      client_email: "marcus@aureliawine.com",
+      client_notes: null,
+      source_text: sampleWebSource,
+      project_type: "web_dev",
+      specialty: "Full-Stack Next.js & Commerce Architecture",
+      status: "pending_client",
+      created_at: now,
+      updated_at: now,
+      last_client_update_at: null,
+      unread_by_freelancer: false,
+      client_changes: [],
+      llm_mode: "mock",
+      verified_quotes: [
+        {
+          id: "vq-seed-w1",
+          quote: "5 page marketing website on Vercel with Stripe checkout",
+          exactQuote: "5 page marketing website on Vercel with Stripe checkout",
+          topic: "pages payments hosting",
+          status: "confirmed",
+          verified: true,
+          startIndex: sampleWebSource.indexOf("5 page"),
+          endIndex:
+            sampleWebSource.indexOf("Stripe checkout") +
+            "Stripe checkout".length,
+        },
+      ],
+      gaps: [
+        {
+          id: "gap-demo-web-01-pages",
+          brief_id: "demo-web-01",
+          checklist_item_id: "pages",
+          label: "Pages & Information Architecture",
+          category: "Scope",
+          status: "confirmed",
+          quote: "5 page marketing website",
+          guess_cost_hours: 14,
+          question_text: null,
+          assumption_text: null,
+          client_answer: null,
+          approved_assumption: false,
+        },
+        {
+          id: "gap-demo-web-01-payments",
+          brief_id: "demo-web-01",
+          checklist_item_id: "payments",
+          label: "Payments & Checkout Integration",
+          category: "Commerce",
+          status: "confirmed",
+          quote: "Stripe checkout",
+          guess_cost_hours: 12,
+          question_text: null,
+          assumption_text: null,
+          client_answer: null,
+          approved_assumption: false,
+        },
+        {
+          id: "gap-demo-web-01-timeline",
+          brief_id: "demo-web-01",
+          checklist_item_id: "timeline",
+          label: "Launch Timeline & Milestones",
+          category: "Schedule",
+          status: "confirmed",
+          quote: "Timeline is 4 weeks",
+          guess_cost_hours: 10,
+          question_text: null,
+          assumption_text: null,
+          client_answer: null,
+          approved_assumption: false,
+        },
+        {
+          id: "gap-demo-web-01-budget",
+          brief_id: "demo-web-01",
+          checklist_item_id: "budget",
+          label: "Approved Budget Envelope",
+          category: "Commercials",
+          status: "confirmed",
+          quote: "budget is $6,500",
+          guess_cost_hours: 9,
+          question_text: null,
+          assumption_text: null,
+          client_answer: null,
+          approved_assumption: false,
+        },
+        {
+          id: "gap-demo-web-01-photos",
+          brief_id: "demo-web-01",
+          checklist_item_id: "photos",
+          label: "Photography & Visual Media Assets",
+          category: "Content",
+          status: "red",
+          quote: null,
+          guess_cost_hours: 6,
+          question_text:
+            "Will you provide brand photography and bottle shots before sprint week 2?",
+          assumption_text:
+            "If we don't hear from you, we will assume client will supply high-resolution photography or approve licensed stock imagery.",
+          client_answer: null,
+          approved_assumption: false,
+        },
+        {
+          id: "gap-demo-web-01-seo",
+          brief_id: "demo-web-01",
+          checklist_item_id: "seo",
+          label: "Technical SEO & Analytics Setup",
+          category: "Growth",
+          status: "red",
+          quote: null,
+          guess_cost_hours: 5,
+          question_text:
+            "Do you need GA4 tracking and custom meta tags configured at launch?",
+          assumption_text:
+            "If we don't hear from you, we will assume foundational on-page SEO metadata, OpenGraph tags, and GA4 snippet installation.",
+          client_answer: null,
+          approved_assumption: false,
+        },
+      ],
+    },
+  ];
+}
+
+function loadLocalDb(): LocalDatabase {
+  if (globalThis.__briefreadyStore) {
+    return globalThis.__briefreadyStore;
+  }
+
+  try {
+    if (fs.existsSync(LOCAL_DB_PATH)) {
+      const raw = fs.readFileSync(LOCAL_DB_PATH, "utf-8");
+      const parsed = JSON.parse(raw) as LocalDatabase;
+      if (parsed && Array.isArray(parsed.briefs) && Array.isArray(parsed.users)) {
+        // Ensure seeded users have passwordHash & specialty
+        const seededUsers = createSeedUsers();
+        for (const su of seededUsers) {
+          if (!parsed.users.some((u) => u.email === su.email)) {
+            parsed.users.push(su);
+          }
+        }
+        parsed.users = parsed.users.map((u) => ({
+          ...u,
+          passwordHash: u.passwordHash || hashPassword("BriefReady!2026"),
+          specialty:
+            u.specialty ??
+            (u.role === "freelancer"
+              ? u.niche === "design"
+                ? "Brand Identity & Editorial Design"
+                : u.niche === "copywriting"
+                ? "Executive Brand & Conversion Copywriting"
+                : "Full-Stack Next.js & Commerce Architecture"
+              : null),
+        }));
+        parsed.briefs = parsed.briefs.map((b) => ({
+          ...b,
+          specialty:
+            b.specialty ??
+            (b.project_type === "design"
+              ? "Brand Identity & Editorial Design"
+              : b.project_type === "copywriting"
+              ? "Executive Brand & Conversion Copywriting"
+              : "Full-Stack Next.js & Commerce Architecture"),
+          client_changes: b.client_changes ?? [],
+        }));
+        globalThis.__briefreadyStore = parsed;
+        return parsed;
+      }
+    }
+  } catch {
+    // ignore read failure and re-seed
+  }
+
+  const seeded: LocalDatabase = {
+    users: createSeedUsers(),
+    briefs: createSeedBriefs(),
+    versions: [],
+  };
+
+  globalThis.__briefreadyStore = seeded;
+  persistLocalDb(seeded);
+  return seeded;
+}
+
+function persistLocalDb(db: LocalDatabase): void {
+  globalThis.__briefreadyStore = db;
+  try {
+    fs.writeFileSync(LOCAL_DB_PATH, JSON.stringify(db, null, 2), "utf-8");
+  } catch {
+    // Non-fatal in read-only runtimes
+  }
+}
+
+/* ========================= USER & SPECIALTY STORE ========================= */
+
+export async function findUserByEmail(
+  email: string
+): Promise<StoredUserRecord | null> {
+  const cleanEmail = email.trim().toLowerCase();
+  const db = loadLocalDb();
+  return (
+    db.users.find((u) => u.email.trim().toLowerCase() === cleanEmail) ?? null
+  );
+}
+
+export async function findUserById(
+  id: string
+): Promise<StoredUserRecord | null> {
+  const db = loadLocalDb();
+  return db.users.find((u) => u.id === id) ?? null;
+}
+
+export async function createUserRecord(input: {
+  email: string;
+  name: string;
+  password: string;
+  role: UserRole;
+  specialty: string | null;
+}): Promise<UserRecord> {
+  const db = loadLocalDb();
+  const cleanEmail = input.email.trim().toLowerCase();
+
+  const existing = db.users.find(
+    (u) => u.email.trim().toLowerCase() === cleanEmail
+  );
+  if (existing) {
+    throw new Error("An account with this email address already exists.");
+  }
+
+  const cleanSpecialty =
+    input.role === "freelancer"
+      ? input.specialty?.trim() || "Custom Creative Consulting"
+      : null;
+
+  const inferredNiche: Niche | null =
+    input.role === "freelancer" && cleanSpecialty
+      ? inferChecklistTemplate(cleanSpecialty)
+      : null;
+
+  const record: StoredUserRecord = {
+    id: crypto.randomUUID(),
+    email: cleanEmail,
+    name: input.name.trim() || cleanEmail.split("@")[0],
+    role: input.role,
+    niche: inferredNiche,
+    specialty: cleanSpecialty,
+    passwordHash: hashPassword(input.password),
+    created_at: new Date().toISOString(),
+  };
+
+  const supabase = getSupabaseServerClient();
+  if (supabase) {
+    try {
+      await supabase.from("users").upsert({
+        id: record.id,
+        role: record.role,
+        niche: record.niche,
+        specialty: record.specialty,
+        email: record.email,
+        full_name: record.name,
+        password_hash: record.passwordHash,
+      });
+    } catch (err) {
+      console.warn("[BriefReady] Supabase createUser fallback:", err);
+    }
+  }
+
+  db.users.push(record);
+  persistLocalDb(db);
+  return sanitizeUser(record);
+}
+
+export async function updateFreelancerSpecialty(
+  userId: string,
+  specialty: string
+): Promise<UserRecord | null> {
+  const db = loadLocalDb();
+  const idx = db.users.findIndex((u) => u.id === userId);
+  if (idx === -1) return null;
+
+  const cleanSpecialty = specialty.trim();
+  db.users[idx] = {
+    ...db.users[idx],
+    specialty: cleanSpecialty,
+    niche: inferChecklistTemplate(cleanSpecialty),
+  };
+  persistLocalDb(db);
+  return sanitizeUser(db.users[idx]);
+}
+
+export async function getAvailableSpecialties(): Promise<SpecialtySummary[]> {
+  const db = loadLocalDb();
+  const map = new Map<string, SpecialtySummary>();
+
+  for (const user of db.users) {
+    if (user.role !== "freelancer" || !user.specialty?.trim()) continue;
+    const key = user.specialty.trim().toLowerCase();
+    const existing = map.get(key);
+    if (existing) {
+      existing.freelancerCount += 1;
+      existing.freelancers.push({
+        id: user.id,
+        name: user.name,
+        email: user.email,
+      });
+    } else {
+      map.set(key, {
+        specialty: user.specialty.trim(),
+        template: user.niche ?? inferChecklistTemplate(user.specialty),
+        freelancerCount: 1,
+        freelancers: [
+          {
+            id: user.id,
+            name: user.name,
+            email: user.email,
+          },
+        ],
+      });
+    }
+  }
+
+  return Array.from(map.values());
+}
+
+/* ========================= BRIEFS STORE ========================= */
+
+export async function listBriefs(): Promise<BriefRecord[]> {
+  const supabase = getSupabaseServerClient();
+  if (supabase) {
+    try {
+      const { data: briefsData, error } = await supabase
+        .from("briefs")
+        .select("*")
+        .order("updated_at", { ascending: false });
+
+      if (!error && briefsData) {
+        const { data: gapsData } = await supabase.from("gaps").select("*");
+        const gapsByBrief = new Map<string, GapItem[]>();
+        for (const g of (gapsData ?? []) as GapItem[]) {
+          const list = gapsByBrief.get(g.brief_id) ?? [];
+          list.push(g);
+          gapsByBrief.set(g.brief_id, list);
+        }
+
+        return briefsData.map((b) => ({
+          id: b.id,
+          title: b.title ?? "Client Intake Brief",
+          freelancer_id: b.freelancer_id,
+          client_id: b.client_id,
+          client_name: b.client_name ?? null,
+          client_email: b.client_email ?? null,
+          client_notes: b.client_notes ?? null,
+          source_text: b.source_text,
+          project_type: b.project_type as Niche,
+          specialty: b.specialty ?? b.project_type,
+          status: b.status as BriefStatus,
+          created_at: b.created_at,
+          updated_at: b.updated_at ?? b.created_at,
+          last_client_update_at: b.last_client_update_at ?? null,
+          unread_by_freelancer: Boolean(b.unread_by_freelancer),
+          client_changes: b.client_changes ?? [],
+          verified_quotes: (b.verified_quotes ?? []) as VerifiedQuoteItem[],
+          llm_mode: (b.llm_mode ?? "mock") as "deepseek" | "mock",
+          gaps: (gapsByBrief.get(b.id) ?? []).sort(
+            (a, b2) => b2.guess_cost_hours - a.guess_cost_hours
+          ),
+        }));
+      }
+    } catch (err) {
+      console.warn("[BriefReady] Supabase listBriefs fallback to local:", err);
+    }
+  }
+
+  const db = loadLocalDb();
+  return [...db.briefs].sort(
+    (a, b) =>
+      new Date(b.updated_at || b.created_at).getTime() -
+      new Date(a.updated_at || a.created_at).getTime()
+  );
+}
+
+export async function getBriefById(id: string): Promise<BriefRecord | null> {
+  const supabase = getSupabaseServerClient();
+  if (supabase) {
+    try {
+      const { data: brief, error } = await supabase
+        .from("briefs")
+        .select("*")
+        .eq("id", id)
+        .maybeSingle();
+
+      if (!error && brief) {
+        const { data: gaps } = await supabase
+          .from("gaps")
+          .select("*")
+          .eq("brief_id", id)
+          .order("guess_cost_hours", { ascending: false });
+
+        return {
+          id: brief.id,
+          title: brief.title ?? "Client Intake Brief",
+          freelancer_id: brief.freelancer_id,
+          client_id: brief.client_id,
+          client_name: brief.client_name ?? null,
+          client_email: brief.client_email ?? null,
+          client_notes: brief.client_notes ?? null,
+          source_text: brief.source_text,
+          project_type: brief.project_type as Niche,
+          specialty: brief.specialty ?? brief.project_type,
+          status: brief.status as BriefStatus,
+          created_at: brief.created_at,
+          updated_at: brief.updated_at ?? brief.created_at,
+          last_client_update_at: brief.last_client_update_at ?? null,
+          unread_by_freelancer: Boolean(brief.unread_by_freelancer),
+          client_changes: brief.client_changes ?? [],
+          verified_quotes: (brief.verified_quotes ?? []) as VerifiedQuoteItem[],
+          llm_mode: (brief.llm_mode ?? "mock") as "deepseek" | "mock",
+          gaps: (gaps ?? []) as GapItem[],
+        };
+      }
+    } catch (err) {
+      console.warn("[BriefReady] Supabase getBriefById fallback to local:", err);
+    }
+  }
+
+  const db = loadLocalDb();
+  return db.briefs.find((b) => b.id === id) ?? null;
+}
+
+export async function createBriefRecord(input: {
+  title?: string;
+  freelancerId?: string;
+  clientId?: string | null;
+  clientName?: string;
+  clientEmail?: string;
+  sourceText: string;
+  specialty?: string;
+  niche?: Niche;
+}): Promise<BriefRecord> {
+  const db = loadLocalDb();
+  const id = crypto.randomUUID();
+  const now = new Date().toISOString();
+
+  const resolvedSpecialty =
+    input.specialty?.trim() ||
+    (input.niche === "design"
+      ? "Brand Identity & Editorial Design"
+      : input.niche === "copywriting"
+      ? "Executive Brand & Conversion Copywriting"
+      : "Full-Stack Web Architecture");
+
+  const resolvedNiche: Niche =
+    input.niche ?? inferChecklistTemplate(resolvedSpecialty);
+
+  // Match to a freelancer with that specialty if freelancerId wasn't explicitly passed
+  let resolvedFreelancerId = input.freelancerId;
+  if (!resolvedFreelancerId) {
+    const matchingFreelancer = db.users.find(
+      (u) =>
+        u.role === "freelancer" &&
+        u.specialty?.toLowerCase() === resolvedSpecialty.toLowerCase()
+    );
+    resolvedFreelancerId = matchingFreelancer?.id ?? "demo-freelancer-01";
+  }
+
+  const pipeline = await runAnalysisPipeline(
+    id,
+    resolvedNiche,
+    input.sourceText
+  );
+
+  const inferredTitle =
+    input.title?.trim() ||
+    input.sourceText
+      .split(/[.!?\n]/)[0]
+      .trim()
+      .slice(0, 56) ||
+    "New Client Brief";
+
+  const record: BriefRecord = {
+    id,
+    title: inferredTitle,
+    freelancer_id: resolvedFreelancerId,
+    client_id: input.clientId ?? null,
+    client_name: input.clientName?.trim() || null,
+    client_email: input.clientEmail?.trim() || null,
+    client_notes: null,
+    source_text: input.sourceText,
+    project_type: resolvedNiche,
+    specialty: resolvedSpecialty,
+    status: "pending_client",
+    created_at: now,
+    updated_at: now,
+    last_client_update_at: input.clientId ? now : null,
+    unread_by_freelancer: Boolean(input.clientId),
+    client_changes: input.clientId
+      ? [
+          {
+            id: `chg-init-${Date.now()}`,
+            timestamp: now,
+            actor_name: input.clientName?.trim() || "Client",
+            actor_email: input.clientEmail?.trim() || null,
+            summary: `Submitted new ${resolvedSpecialty} request`,
+            changed_fields: ["Initial Client Brief"],
+          },
+        ]
+      : [],
+    gaps: pipeline.gaps,
+    verified_quotes: pipeline.verifiedQuotes,
+    llm_mode: pipeline.llmMode,
+  };
+
+  const supabase = getSupabaseServerClient();
+  if (supabase) {
+    try {
+      const { error: insertBriefError } = await supabase.from("briefs").insert({
+        id: record.id,
+        title: record.title,
+        freelancer_id: record.freelancer_id,
+        client_id: record.client_id,
+        client_name: record.client_name,
+        client_email: record.client_email,
+        source_text: record.source_text,
+        project_type: record.project_type,
+        specialty: record.specialty,
+        status: record.status,
+        verified_quotes: record.verified_quotes,
+        client_changes: record.client_changes,
+        unread_by_freelancer: record.unread_by_freelancer,
+        llm_mode: record.llm_mode,
+        created_at: record.created_at,
+        updated_at: record.updated_at,
+      });
+
+      if (!insertBriefError && record.gaps.length > 0) {
+        await supabase.from("gaps").insert(
+          record.gaps.map((g) => ({
+            id: crypto.randomUUID(),
+            brief_id: record.id,
+            checklist_item_id: g.checklist_item_id,
+            label: g.label,
+            category: g.category,
+            status: g.status,
+            quote: g.quote,
+            guess_cost_hours: g.guess_cost_hours,
+            question_text: g.question_text,
+            assumption_text: g.assumption_text,
+            client_answer: g.client_answer,
+            approved_assumption: g.approved_assumption ?? false,
+          }))
+        );
+      }
+    } catch (err) {
+      console.warn("[BriefReady] Supabase createBriefRecord fallback to local:", err);
+    }
+  }
+
+  db.briefs.unshift(record);
+  persistLocalDb(db);
+
+  emitBriefEvent({
+    type: "brief_created",
+    briefId: record.id,
+    title: record.title,
+    timestamp: now,
+    summary: `New ${record.specialty} brief created`,
+  });
+
+  return record;
+}
+
+export async function updateBriefRecord(
+  updated: BriefRecord,
+  options?: { eventSummary?: string; isClientChange?: boolean }
+): Promise<BriefRecord> {
+  const now = new Date().toISOString();
+  const next: BriefRecord = {
+    ...updated,
+    updated_at: now,
+    last_client_update_at: options?.isClientChange
+      ? now
+      : updated.last_client_update_at ?? null,
+    unread_by_freelancer: options?.isClientChange
+      ? true
+      : updated.unread_by_freelancer ?? false,
+  };
+
+  const supabase = getSupabaseServerClient();
+  if (supabase) {
+    try {
+      const { error } = await supabase
+        .from("briefs")
+        .update({
+          client_name: next.client_name,
+          client_email: next.client_email,
+          client_notes: next.client_notes,
+          source_text: next.source_text,
+          status: next.status,
+          verified_quotes: next.verified_quotes,
+          client_changes: next.client_changes,
+          last_client_update_at: next.last_client_update_at,
+          unread_by_freelancer: next.unread_by_freelancer,
+          llm_mode: next.llm_mode,
+          updated_at: next.updated_at,
+        })
+        .eq("id", next.id);
+
+      if (!error) {
+        await supabase.from("gaps").delete().eq("brief_id", next.id);
+        if (next.gaps.length > 0) {
+          await supabase.from("gaps").insert(
+            next.gaps.map((g) => ({
+              id: crypto.randomUUID(),
+              brief_id: next.id,
+              checklist_item_id: g.checklist_item_id,
+              label: g.label,
+              category: g.category,
+              status: g.status,
+              quote: g.quote,
+              guess_cost_hours: g.guess_cost_hours,
+              question_text: g.question_text,
+              assumption_text: g.assumption_text,
+              client_answer: g.client_answer,
+              approved_assumption: g.approved_assumption ?? false,
+            }))
+          );
+        }
+      }
+    } catch (err) {
+      console.warn("[BriefReady] Supabase updateBriefRecord fallback to local:", err);
+    }
+  }
+
+  const db = loadLocalDb();
+  const idx = db.briefs.findIndex((b) => b.id === next.id);
+  if (idx >= 0) {
+    db.briefs[idx] = next;
+  } else {
+    db.briefs.unshift(next);
+  }
+  persistLocalDb(db);
+
+  emitBriefEvent({
+    type: next.status === "locked" ? "brief_locked" : "brief_updated",
+    briefId: next.id,
+    title: next.title,
+    timestamp: now,
+    summary: options?.eventSummary,
+  });
+
+  return next;
+}
+
+export async function markBriefRead(id: string): Promise<BriefRecord | null> {
+  const db = loadLocalDb();
+  const idx = db.briefs.findIndex((b) => b.id === id);
+  if (idx === -1) return null;
+  db.briefs[idx] = {
+    ...db.briefs[idx],
+    unread_by_freelancer: false,
+  };
+  persistLocalDb(db);
+  return db.briefs[idx];
+}
+
+export async function lockBriefVersion(
+  brief: BriefRecord,
+  reportJson: BriefVersion["report_json"]
+): Promise<{ brief: BriefRecord; version: BriefVersion }> {
+  const version: BriefVersion = {
+    id: crypto.randomUUID(),
+    brief_id: brief.id,
+    report_json: reportJson,
+    locked: true,
+    created_at: new Date().toISOString(),
+  };
+
+  const lockedBrief = await updateBriefRecord(
+    {
+      ...brief,
+      status: "locked",
+    },
+    { eventSummary: "Brief locked & PDF snapshot created" }
+  );
+
+  const supabase = getSupabaseServerClient();
+  if (supabase) {
+    try {
+      await supabase.from("versions").insert({
+        id: version.id,
+        brief_id: version.brief_id,
+        report_json: version.report_json,
+        locked: true,
+        created_at: version.created_at,
+      });
+    } catch (err) {
+      console.warn("[BriefReady] Supabase lockBriefVersion fallback:", err);
+    }
+  }
+
+  const db = loadLocalDb();
+  db.versions.unshift(version);
+  persistLocalDb(db);
+
+  return { brief: lockedBrief, version };
+}
+
+export async function getVersionsForBrief(
+  briefId: string
+): Promise<BriefVersion[]> {
+  const db = loadLocalDb();
+  return db.versions.filter((v) => v.brief_id === briefId);
+}

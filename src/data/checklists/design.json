@@ -1,0 +1,164 @@
+[
+  {
+    "id": "file_formats",
+    "label": "Deliverable File Formats (Figma / Adobe)",
+    "category": "Deliverables",
+    "guessCostHours": 12,
+    "aliases": [
+      "figma",
+      "adobe",
+      "illustrator",
+      "photoshop",
+      "indesign",
+      "sketch",
+      "file format",
+      "file formats",
+      "source files",
+      "vector",
+      "svg",
+      "pdf",
+      "png"
+    ],
+    "fallbackAssumption": "master editable Figma component files plus print/web SVG and PNG exports"
+  },
+  {
+    "id": "brand_guidelines",
+    "label": "Existing Brand Guidelines & Palette",
+    "category": "Identity",
+    "guessCostHours": 10,
+    "aliases": [
+      "brand guidelines",
+      "brand book",
+      "style guide",
+      "color palette",
+      "colors",
+      "brand identity",
+      "guidelines",
+      "visual identity"
+    ],
+    "fallbackAssumption": "we are establishing a fresh luxury palette and micro-style guide from scratch"
+  },
+  {
+    "id": "logo",
+    "label": "Logo System & Marks",
+    "category": "Identity",
+    "guessCostHours": 10,
+    "aliases": [
+      "logo",
+      "wordmark",
+      "monogram",
+      "logomark",
+      "emblem",
+      "icon",
+      "mark"
+    ],
+    "fallbackAssumption": "an existing primary logo will be provided in vector format (no full logo redesign)"
+  },
+  {
+    "id": "budget",
+    "label": "Design Budget Envelope",
+    "category": "Commercials",
+    "guessCostHours": 9,
+    "aliases": [
+      "budget",
+      "price",
+      "pricing",
+      "cost",
+      "spend",
+      "investment",
+      "rate",
+      "fee",
+      "$",
+      "usd",
+      "eur"
+    ],
+    "fallbackAssumption": "a fixed design package billed 50% deposit upon kickoff and 50% before final source handoff"
+  },
+  {
+    "id": "timeline",
+    "label": "Delivery Timeline & Review Dates",
+    "category": "Schedule",
+    "guessCostHours": 8,
+    "aliases": [
+      "timeline",
+      "deadline",
+      "launch",
+      "weeks",
+      "week",
+      "days",
+      "month",
+      "date",
+      "delivery",
+      "schedule"
+    ],
+    "fallbackAssumption": "a 3-week creative cycle with 48-hour client feedback turnarounds"
+  },
+  {
+    "id": "revisions_limit",
+    "label": "Included Revision Rounds",
+    "category": "Governance",
+    "guessCostHours": 7,
+    "aliases": [
+      "revision",
+      "revisions",
+      "rounds",
+      "iterations",
+      "feedback rounds",
+      "edits",
+      "changes"
+    ],
+    "fallbackAssumption": "two structured rounds of consolidated revisions per milestone"
+  },
+  {
+    "id": "assets",
+    "label": "Photography, Icons & Raw Assets",
+    "category": "Inputs",
+    "guessCostHours": 6,
+    "aliases": [
+      "assets",
+      "photos",
+      "photography",
+      "illustrations",
+      "icons",
+      "mockups",
+      "imagery",
+      "stock"
+    ],
+    "fallbackAssumption": "client will furnish product photography; bespoke icons and UI graphics are included"
+  },
+  {
+    "id": "moodboard",
+    "label": "Moodboard & Visual References",
+    "category": "Direction",
+    "guessCostHours": 5,
+    "aliases": [
+      "moodboard",
+      "references",
+      "inspiration",
+      "aesthetic",
+      "vibe",
+      "look and feel",
+      "pinterest",
+      "behance",
+      "dribbble"
+    ],
+    "fallbackAssumption": "creative direction will align with our editorial dark-luxury aesthetic benchmarks"
+  },
+  {
+    "id": "typography",
+    "label": "Typography & Font Licensing",
+    "category": "Identity",
+    "guessCostHours": 4,
+    "aliases": [
+      "typography",
+      "font",
+      "fonts",
+      "typeface",
+      "serif",
+      "sans-serif",
+      "license",
+      "licensing"
+    ],
+    "fallbackAssumption": "open-license Google Fonts pairings (commercial font licenses billed separately if requested)"
+  }
+]

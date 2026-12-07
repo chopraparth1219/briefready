@@ -1,0 +1,451 @@
+"use client";
+
+import React, { useState } from "react";
+import {
+  Check,
+  CheckCircle2,
+  AlertTriangle,
+  XCircle,
+  Loader2,
+  Send,
+  Lock,
+  Pencil,
+  User,
+} from "lucide-react";
+import type { BriefRecord, GapItem } from "@/lib/types";
+
+interface GapDraftState {
+  answer: string;
+  approveAssumption: boolean;
+}
+
+export function AssumptionLedger({
+  brief,
+  onUpdated,
+}: {
+  brief: BriefRecord;
+  onUpdated: (updated: BriefRecord) => void;
+}) {
+  const isLocked = brief.status === "locked";
+  const openGaps = brief.gaps.filter((g) => g.status !== "confirmed");
+  const confirmedGaps = brief.gaps.filter((g) => g.status === "confirmed");
+
+  const [clientName, setClientName] = useState(brief.client_name ?? "");
+  const [clientEmail, setClientEmail] = useState(brief.client_email ?? "");
+  const [clientNotes, setClientNotes] = useState(brief.client_notes ?? "");
+
+  const [drafts, setDrafts] = useState<Record<string, GapDraftState>>({});
+  const [editingConfirmedIds, setEditingConfirmedIds] = useState<
+    Record<string, boolean>
+  >({});
+  const [freeformReply, setFreeformReply] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const toggleApprove = (gap: GapItem) => {
+    setDrafts((prev) => {
+      const current = prev[gap.id] ?? { answer: "", approveAssumption: false };
+      return {
+        ...prev,
+        [gap.id]: {
+          ...current,
+          approveAssumption: !current.approveAssumption,
+        },
+      };
+    });
+  };
+
+  const setAnswer = (gap: GapItem, answer: string) => {
+    setDrafts((prev) => {
+      const current = prev[gap.id] ?? { answer: "", approveAssumption: false };
+      return {
+        ...prev,
+        [gap.id]: {
+          ...current,
+          answer,
+          approveAssumption: answer.trim() ? false : current.approveAssumption,
+        },
+      };
+    });
+  };
+
+  const toggleEditConfirmed = (gap: GapItem) => {
+    setEditingConfirmedIds((prev) => ({
+      ...prev,
+      [gap.id]: !prev[gap.id],
+    }));
+    setDrafts((prev) => ({
+      ...prev,
+      [gap.id]: prev[gap.id] ?? {
+        answer: gap.client_answer || gap.quote || "",
+        approveAssumption: false,
+      },
+    }));
+  };
+
+  const profileDirty =
+    clientName.trim() !== (brief.client_name ?? "").trim() ||
+    clientEmail.trim() !== (brief.client_email ?? "").trim() ||
+    clientNotes.trim() !== (brief.client_notes ?? "").trim();
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isLocked) return;
+
+    const gapReplies = Object.entries(drafts)
+      .filter(([, v]) => v.approveAssumption || v.answer.trim().length > 0)
+      .map(([gapId, v]) => ({
+        gapId,
+        answer: v.answer.trim() || undefined,
+        approveAssumption: v.approveAssumption,
+      }));
+
+    if (gapReplies.length === 0 && !freeformReply.trim() && !profileDirty) {
+      setError(
+        "Update your client details, approve an assumption, or edit an answer before saving."
+      );
+      return;
+    }
+
+    setSubmitting(true);
+    setError(null);
+    setMessage(null);
+
+    try {
+      const res = await fetch(`/api/briefs/${brief.id}/reply`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          clientName: clientName.trim(),
+          clientEmail: clientEmail.trim(),
+          clientNotes: clientNotes.trim(),
+          freeformReply: freeformReply.trim() || undefined,
+          gapReplies,
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to update brief");
+      }
+
+      setDrafts({});
+      setEditingConfirmedIds({});
+      setFreeformReply("");
+      setMessage(
+        "Saved! Your updates are now live on the freelancer's dashboard."
+      );
+      onUpdated(data.brief);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Submission failed");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-8">
+      {isLocked ? (
+        <div className="flex items-center gap-3 rounded-2xl border border-[#d4af37]/40 bg-[#d4af37]/10 p-4 text-sm text-[#d4af37]">
+          <Lock className="h-5 w-5 shrink-0" />
+          <span>
+            This brief specification is locked. Contact your studio lead if a scope amendment is required.
+          </span>
+        </div>
+      ) : null}
+
+      {/* Editable Client Details & Project Notes (syncs directly to Freelancer Dashboard) */}
+      <section className="glass-panel rounded-2xl p-6 space-y-4">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <span className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-[0.26em] text-[#d4af37]">
+              <User className="h-3.5 w-3.5" />
+              Client Profile &amp; Notes
+            </span>
+            <h2 className="mt-1 font-serif text-xl text-[#f8f5f2]">
+              Your Contact &amp; Scope Details
+            </h2>
+          </div>
+          {profileDirty ? (
+            <span className="rounded-full border border-[#d4af37]/40 bg-[#d4af37]/15 px-3 py-1 text-[10px] uppercase tracking-widest text-[#d4af37]">
+              Unsaved Changes
+            </span>
+          ) : null}
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label className="mb-1 block text-[10px] uppercase tracking-widest text-[#f8f5f2]/60">
+              Client Name
+            </label>
+            <input
+              type="text"
+              disabled={isLocked}
+              value={clientName}
+              onChange={(e) => setClientName(e.target.value)}
+              placeholder="Your name"
+              className="w-full rounded-xl border border-white/15 bg-black/35 px-4 py-2.5 text-sm text-[#f8f5f2] outline-none focus:border-[#d4af37] disabled:opacity-60"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-[10px] uppercase tracking-widest text-[#f8f5f2]/60">
+              Client Email
+            </label>
+            <input
+              type="email"
+              disabled={isLocked}
+              value={clientEmail}
+              onChange={(e) => setClientEmail(e.target.value)}
+              placeholder="you@company.com"
+              className="w-full rounded-xl border border-white/15 bg-black/35 px-4 py-2.5 text-sm text-[#f8f5f2] outline-none focus:border-[#d4af37] disabled:opacity-60"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label className="mb-1 block text-[10px] uppercase tracking-widest text-[#f8f5f2]/60">
+            Project Notes (Visible Live on Freelancer Dashboard)
+          </label>
+          <textarea
+            rows={2}
+            disabled={isLocked}
+            value={clientNotes}
+            onChange={(e) => setClientNotes(e.target.value)}
+            placeholder="Share updated goals, reference links, or internal stakeholder feedback..."
+            className="w-full resize-none rounded-xl border border-white/15 bg-black/35 p-3 text-sm text-[#f8f5f2] outline-none focus:border-[#d4af37] disabled:opacity-60"
+          />
+        </div>
+      </section>
+
+      {/* Open Items Requiring Decision */}
+      <section className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span className="text-[10px] uppercase tracking-[0.26em] text-[#e69c5d]">
+              Action Required
+            </span>
+            <h2 className="font-serif text-2xl text-[#f8f5f2]">
+              Assumption Ledger ({openGaps.length} Open)
+            </h2>
+          </div>
+          <p className="text-xs text-[#f8f5f2]/60">
+            Approve a default assumption in one click or provide your exact preference.
+          </p>
+        </div>
+
+        {openGaps.length === 0 ? (
+          <div className="glass-panel rounded-2xl p-8 text-center">
+            <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-400" />
+            <h3 className="mt-3 font-serif text-xl text-[#f8f5f2]">
+              Every Scope Item Confirmed
+            </h3>
+            <p className="mt-1 text-sm text-[#f8f5f2]/65">
+              Zero open gaps remain. You can still edit any confirmed answer below or update your notes above.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {openGaps.map((gap) => {
+              const draft = drafts[gap.id] ?? {
+                answer: "",
+                approveAssumption: false,
+              };
+              const isAmber = gap.status === "amber";
+
+              return (
+                <div
+                  key={gap.id}
+                  className={`glass-card rounded-2xl p-6 ${
+                    draft.approveAssumption || draft.answer.trim()
+                      ? "border-[#d4af37]/60 bg-[#d4af37]/5"
+                      : isAmber
+                      ? "border-amber-400/30"
+                      : "border-red-400/30"
+                  }`}
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <span className="text-[10px] uppercase tracking-[0.25em] text-[#d4af37]">
+                        {gap.category} • {gap.guess_cost_hours}h scope impact
+                      </span>
+                      <h3 className="mt-1 font-serif text-xl text-[#f8f5f2]">
+                        {gap.label}
+                      </h3>
+                    </div>
+
+                    <span
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-medium uppercase tracking-wider ${
+                        isAmber
+                          ? "border-amber-400/30 bg-amber-500/15 text-amber-300"
+                          : "border-red-400/30 bg-red-500/15 text-red-300"
+                      }`}
+                    >
+                      {isAmber ? (
+                        <AlertTriangle className="h-3.5 w-3.5" />
+                      ) : (
+                        <XCircle className="h-3.5 w-3.5" />
+                      )}
+                      {isAmber ? "Needs Clarification" : "Missing Detail"}
+                    </span>
+                  </div>
+
+                  {gap.question_text ? (
+                    <p className="mt-3 text-sm leading-relaxed text-[#f8f5f2]/90">
+                      {gap.question_text}
+                    </p>
+                  ) : null}
+
+                  {gap.assumption_text ? (
+                    <div className="mt-4 flex flex-col justify-between gap-3 rounded-xl border border-[#e69c5d]/30 bg-[#e69c5d]/10 p-4 sm:flex-row sm:items-center">
+                      <p className="text-xs leading-relaxed text-[#f8f5f2]/85">
+                        <span className="font-semibold text-[#e69c5d]">
+                          Default Assumption:{" "}
+                        </span>
+                        {gap.assumption_text}
+                      </p>
+
+                      {!isLocked ? (
+                        <button
+                          type="button"
+                          onClick={() => toggleApprove(gap)}
+                          className={`inline-flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-[11px] font-semibold uppercase tracking-widest transition-all ${
+                            draft.approveAssumption
+                              ? "bg-emerald-500 text-[#120e0c] shadow-lg"
+                              : "border border-[#d4af37]/50 bg-black/40 text-[#d4af37] hover:bg-[#d4af37]/20"
+                          }`}
+                        >
+                          <Check className="h-3.5 w-3.5" />
+                          {draft.approveAssumption
+                            ? "Assumption Approved"
+                            : "Approve Assumption"}
+                        </button>
+                      ) : null}
+                    </div>
+                  ) : null}
+
+                  {!isLocked ? (
+                    <div className="mt-3">
+                      <input
+                        type="text"
+                        value={draft.answer}
+                        onChange={(e) => setAnswer(gap, e.target.value)}
+                        placeholder="Or write your exact specification here..."
+                        className="w-full rounded-xl border border-white/15 bg-black/35 px-4 py-2.5 text-sm text-[#f8f5f2] placeholder-[#f8f5f2]/35 outline-none focus:border-[#d4af37]"
+                      />
+                    </div>
+                  ) : null}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      {/* Confirmed Ledger Items (Editable by client if unlocked) */}
+      {confirmedGaps.length > 0 ? (
+        <section className="space-y-3">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] uppercase tracking-[0.26em] text-emerald-400">
+              Confirmed Scope • {confirmedGaps.length} Items
+            </span>
+            {!isLocked ? (
+              <span className="text-[11px] text-[#f8f5f2]/45">
+                Click Edit to update any confirmed requirement
+              </span>
+            ) : null}
+          </div>
+          <div className="grid gap-3 md:grid-cols-2">
+            {confirmedGaps.map((gap) => {
+              const isEditing = Boolean(editingConfirmedIds[gap.id]);
+              const draft = drafts[gap.id];
+
+              return (
+                <div
+                  key={gap.id}
+                  className="glass-card rounded-xl border-emerald-400/25 p-4"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-serif text-base text-[#f8f5f2]">
+                      {gap.label}
+                    </span>
+                    <div className="flex items-center gap-2">
+                      {!isLocked ? (
+                        <button
+                          type="button"
+                          onClick={() => toggleEditConfirmed(gap)}
+                          className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/5 px-2.5 py-1 text-[10px] uppercase tracking-wider text-[#d4af37] hover:bg-white/10"
+                        >
+                          <Pencil className="h-3 w-3" />
+                          {isEditing ? "Cancel" : "Edit"}
+                        </button>
+                      ) : null}
+                      <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
+                    </div>
+                  </div>
+
+                  {isEditing ? (
+                    <input
+                      type="text"
+                      value={draft?.answer ?? ""}
+                      onChange={(e) => setAnswer(gap, e.target.value)}
+                      placeholder="Update your confirmed answer..."
+                      className="mt-3 w-full rounded-lg border border-[#d4af37]/50 bg-black/45 px-3 py-2 text-xs text-[#f8f5f2] outline-none focus:border-[#d4af37]"
+                    />
+                  ) : (
+                    <p className="mt-2 text-xs italic text-emerald-200/80">
+                      &ldquo;{gap.client_answer || gap.quote}&rdquo;
+                    </p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
+
+      {/* Save / Submit Bar */}
+      {!isLocked ? (
+        <section className="glass-panel rounded-2xl p-6 space-y-4">
+          <label className="block">
+            <span className="text-[11px] uppercase tracking-[0.25em] text-[#d4af37]">
+              Additional Message to Freelancer
+            </span>
+            <textarea
+              rows={3}
+              value={freeformReply}
+              onChange={(e) => setFreeformReply(e.target.value)}
+              placeholder="Add any extra notes, updated timeline, or budget adjustments..."
+              className="mt-2 w-full resize-none rounded-xl border border-white/15 bg-black/35 p-3.5 text-sm text-[#f8f5f2] placeholder-[#f8f5f2]/35 outline-none focus:border-[#d4af37]"
+            />
+          </label>
+
+          {error ? <p className="text-xs text-red-300">{error}</p> : null}
+          {message ? (
+            <p className="text-xs text-emerald-300">{message}</p>
+          ) : null}
+
+          <div className="flex justify-end">
+            <button
+              type="submit"
+              disabled={submitting}
+              className="btn-luxury inline-flex items-center gap-2 rounded-full px-7 py-3 text-xs font-semibold uppercase tracking-[0.22em] disabled:opacity-60"
+            >
+              {submitting ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Syncing to Studio...
+                </>
+              ) : (
+                <>
+                  <Send className="h-4 w-4" />
+                  Save &amp; Sync Updates
+                </>
+              )}
+            </button>
+          </div>
+        </section>
+      ) : null}
+    </form>
+  );
+}

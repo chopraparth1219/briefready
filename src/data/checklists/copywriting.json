@@ -1,0 +1,149 @@
+[
+  {
+    "id": "word_count",
+    "label": "Target Word Count & Deliverable Length",
+    "category": "Scope",
+    "guessCostHours": 10,
+    "aliases": [
+      "word count",
+      "words",
+      "length",
+      "long-form",
+      "short-form",
+      "articles",
+      "pages",
+      "emails",
+      "characters"
+    ],
+    "fallbackAssumption": "approximately 800–1,200 words per core page or flagship article"
+  },
+  {
+    "id": "research_required",
+    "label": "Subject-Matter Research & Interviews",
+    "category": "Discovery",
+    "guessCostHours": 9,
+    "aliases": [
+      "research",
+      "interviews",
+      "sme",
+      "competitor",
+      "sources",
+      "citations",
+      "technical",
+      "whitepaper",
+      "briefing"
+    ],
+    "fallbackAssumption": "desk research using client-supplied decks and one 30-minute stakeholder interview"
+  },
+  {
+    "id": "tone_of_voice",
+    "label": "Brand Tone of Voice & Style",
+    "category": "Editorial",
+    "guessCostHours": 8,
+    "aliases": [
+      "tone",
+      "tone of voice",
+      "voice",
+      "style",
+      "persona",
+      "formal",
+      "conversational",
+      "editorial",
+      "luxury",
+      "witty"
+    ],
+    "fallbackAssumption": "an authoritative, warm editorial tone tailored to executive decision-makers"
+  },
+  {
+    "id": "target_audience",
+    "label": "Target Audience & Buyer Persona",
+    "category": "Strategy",
+    "guessCostHours": 8,
+    "aliases": [
+      "audience",
+      "target audience",
+      "persona",
+      "icp",
+      "customers",
+      "readers",
+      "b2b",
+      "b2c",
+      "buyers",
+      "demographic"
+    ],
+    "fallbackAssumption": "high-intent B2B founders and marketing leaders evaluating premium solutions"
+  },
+  {
+    "id": "budget",
+    "label": "Copywriting Budget Envelope",
+    "category": "Commercials",
+    "guessCostHours": 8,
+    "aliases": [
+      "budget",
+      "price",
+      "pricing",
+      "cost",
+      "spend",
+      "rate",
+      "fee",
+      "per word",
+      "$",
+      "usd",
+      "eur"
+    ],
+    "fallbackAssumption": "fixed project fee billed 50% upfront and 50% on final draft approval"
+  },
+  {
+    "id": "timeline",
+    "label": "Draft & Final Delivery Timeline",
+    "category": "Schedule",
+    "guessCostHours": 7,
+    "aliases": [
+      "timeline",
+      "deadline",
+      "launch",
+      "weeks",
+      "week",
+      "days",
+      "month",
+      "date",
+      "delivery",
+      "schedule"
+    ],
+    "fallbackAssumption": "first draft delivered within 7 business days and final copy within 14 days"
+  },
+  {
+    "id": "seo_keywords",
+    "label": "SEO Keywords & Search Intent",
+    "category": "Growth",
+    "guessCostHours": 6,
+    "aliases": [
+      "seo",
+      "keyword",
+      "keywords",
+      "search",
+      "meta description",
+      "title tag",
+      "organic",
+      "serp"
+    ],
+    "fallbackAssumption": "client will approve up to 3 primary keywords per piece prior to drafting"
+  },
+  {
+    "id": "drafts_revisions",
+    "label": "Drafting & Revision Rounds",
+    "category": "Governance",
+    "guessCostHours": 5,
+    "aliases": [
+      "draft",
+      "drafts",
+      "revision",
+      "revisions",
+      "rounds",
+      "edits",
+      "proofreading",
+      "polish"
+    ],
+    "fallbackAssumption": "one outline approval followed by two rounds of consolidated line edits"
+  }
+]
