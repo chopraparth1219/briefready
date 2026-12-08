@@ -75,6 +75,19 @@ ALTER TABLE public.briefs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.gaps ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.versions ENABLE ROW LEVEL SECURITY;
 
+-- Drop this migration's policies first so it can safely be run again.
+DROP POLICY IF EXISTS "Users can view own profile" ON public.users;
+DROP POLICY IF EXISTS "Users can insert own profile" ON public.users;
+DROP POLICY IF EXISTS "Users can update own profile" ON public.users;
+DROP POLICY IF EXISTS "Freelancers can manage their own briefs" ON public.briefs;
+DROP POLICY IF EXISTS "Clients can view assigned briefs" ON public.briefs;
+DROP POLICY IF EXISTS "Clients can update assigned brief replies" ON public.briefs;
+DROP POLICY IF EXISTS "Brief participants can view gaps" ON public.gaps;
+DROP POLICY IF EXISTS "Freelancers can manage gaps on their briefs" ON public.gaps;
+DROP POLICY IF EXISTS "Clients can answer gaps on open briefs" ON public.gaps;
+DROP POLICY IF EXISTS "Brief participants can view locked versions" ON public.versions;
+DROP POLICY IF EXISTS "Freelancers can create locked versions" ON public.versions;
+
 -- Users Policies
 CREATE POLICY "Users can view own profile"
   ON public.users FOR SELECT
@@ -140,7 +153,7 @@ CREATE POLICY "Brief participants can view locked versions"
     EXISTS (
       SELECT 1 FROM public.briefs b
       WHERE b.id = versions.brief_id
-        AND (b.freelancer_id = auth.uid() OR b.client_id = auth.uid())
+        AND (  b.freelancer_id = auth.uid() OR b.client_id = auth.uid())
     )
   );
 

@@ -5,11 +5,16 @@ import type { StoredUserRecord, UserRecord, UserRole } from "./types";
 export const SESSION_COOKIE_NAME = "briefready_session_token";
 
 function getAuthSecret(): string {
-  return (
-    process.env.AUTH_SECRET?.trim() ||
-    process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() ||
-    "briefready-studio-hmac-secret-2026"
-  );
+  const secret = process.env.AUTH_SECRET?.trim();
+  if (secret) return secret;
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("Set AUTH_SECRET in your deployment settings to secure sign-in sessions.");
+  }
+  return "briefready-local-development-session-secret";
+}
+
+export function assertAuthConfigured(): void {
+  getAuthSecret();
 }
 
 export function hashPassword(password: string): string {

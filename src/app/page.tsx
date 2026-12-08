@@ -9,7 +9,7 @@ export default function HomePage() {
         <CinematicHero />
       </main>
       <footer className="border-t border-white/10 bg-[#120e0c] py-8 text-center text-xs tracking-widest text-[#f8f5f2]/45 uppercase">
-        BriefReady Studio • Deterministic Anti-Hallucination Intake
+        BriefReady Studio • Clear briefs for better projects
       </footer>
     </div>
   );

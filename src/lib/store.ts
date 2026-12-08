@@ -34,6 +34,19 @@ export interface BriefChangeNotification {
 
 type EventListener = (event: BriefChangeNotification) => void;
 
+function mapStoredUser(row: Record<string, unknown>): StoredUserRecord {
+  return {
+    id: String(row.id),
+    email: String(row.email),
+    name: String(row.full_name ?? row.name ?? ""),
+    role: row.role as UserRole,
+    niche: (row.niche as Niche | null) ?? null,
+    specialty: (row.specialty as string | null) ?? null,
+    passwordHash: String(row.password_hash ?? row.passwordHash ?? ""),
+    created_at: String(row.created_at),
+  };
+}
+
 const LOCAL_DB_PATH = path.join(process.cwd(), ".briefready-local-db.json");
 
 declare global {
@@ -473,6 +486,16 @@ export async function findUserByEmail(
   email: string
 ): Promise<StoredUserRecord | null> {
   const cleanEmail = email.trim().toLowerCase();
+  const supabase = getSupabaseServerClient();
+  if (supabase) {
+    const { data, error } = await supabase
+      .from("users")
+      .select("id,email,role,niche,specialty,full_name,password_hash,created_at")
+      .eq("email", cleanEmail)
+      .maybeSingle();
+    if (error) throw new Error(`Could not look up account: ${error.message}`);
+    return data ? mapStoredUser(data) : null;
+  }
   const db = loadLocalDb();
   return (
     db.users.find((u) => u.email.trim().toLowerCase() === cleanEmail) ?? null
@@ -482,6 +505,16 @@ export async function findUserByEmail(
 export async function findUserById(
   id: string
 ): Promise<StoredUserRecord | null> {
+  const supabase = getSupabaseServerClient();
+  if (supabase) {
+    const { data, error } = await supabase
+      .from("users")
+      .select("id,email,role,niche,specialty,full_name,password_hash,created_at")
+      .eq("id", id)
+      .maybeSingle();
+    if (error) throw new Error(`Could not load account: ${error.message}`);
+    return data ? mapStoredUser(data) : null;
+  }
   const db = loadLocalDb();
   return db.users.find((u) => u.id === id) ?? null;
 }
@@ -493,15 +526,7 @@ export async function createUserRecord(input: {
   role: UserRole;
   specialty: string | null;
 }): Promise<UserRecord> {
-  const db = loadLocalDb();
   const cleanEmail = input.email.trim().toLowerCase();
-
-  const existing = db.users.find(
-    (u) => u.email.trim().toLowerCase() === cleanEmail
-  );
-  if (existing) {
-    throw new Error("An account with this email address already exists.");
-  }
 
   const cleanSpecialty =
     input.role === "freelancer"
@@ -526,21 +551,33 @@ export async function createUserRecord(input: {
 
   const supabase = getSupabaseServerClient();
   if (supabase) {
-    try {
-      await supabase.from("users").upsert({
-        id: record.id,
-        role: record.role,
-        niche: record.niche,
-        specialty: record.specialty,
-        email: record.email,
-        full_name: record.name,
-        password_hash: record.passwordHash,
-      });
-    } catch (err) {
-      console.warn("[BriefReady] Supabase createUser fallback:", err);
+    const existing = await findUserByEmail(cleanEmail);
+    if (existing) {
+      throw new Error("An account with this email address already exists.");
     }
+    const { error } = await supabase.from("users").insert({
+      id: record.id,
+      role: record.role,
+      niche: record.niche,
+      specialty: record.specialty,
+      email: record.email,
+      full_name: record.name,
+      password_hash: record.passwordHash,
+      created_at: record.created_at,
+    });
+    if (error) {
+      if (error.code === "23505") {
+        throw new Error("An account with this email address already exists.");
+      }
+      throw new Error(`Could not save account to cloud storage: ${error.message}`);
+    }
+    return sanitizeUser(record);
   }
 
+  const db = loadLocalDb();
+  if (db.users.some((u) => u.email.trim().toLowerCase() === cleanEmail)) {
+    throw new Error("An account with this email address already exists.");
+  }
   db.users.push(record);
   persistLocalDb(db);
   return sanitizeUser(record);
@@ -550,6 +587,22 @@ export async function updateFreelancerSpecialty(
   userId: string,
   specialty: string
 ): Promise<UserRecord | null> {
+  const supabase = getSupabaseServerClient();
+  if (supabase) {
+    const cleanSpecialty = specialty.trim();
+    const { data, error } = await supabase
+      .from("users")
+      .update({
+        specialty: cleanSpecialty,
+        niche: inferChecklistTemplate(cleanSpecialty),
+      })
+      .eq("id", userId)
+      .eq("role", "freelancer")
+      .select("id,email,role,niche,specialty,full_name,created_at")
+      .maybeSingle();
+    if (error) throw new Error(`Could not save specialty: ${error.message}`);
+    return data ? sanitizeUser(mapStoredUser(data)) : null;
+  }
   const db = loadLocalDb();
   const idx = db.users.findIndex((u) => u.id === userId);
   if (idx === -1) return null;
@@ -565,10 +618,20 @@ export async function updateFreelancerSpecialty(
 }
 
 export async function getAvailableSpecialties(): Promise<SpecialtySummary[]> {
-  const db = loadLocalDb();
+  const supabase = getSupabaseServerClient();
+  const users = supabase
+    ? await (async () => {
+        const { data, error } = await supabase
+          .from("users")
+          .select("id,email,role,niche,specialty,full_name,created_at")
+          .eq("role", "freelancer");
+        if (error) throw new Error(`Could not load specialties: ${error.message}`);
+        return (data ?? []).map(mapStoredUser);
+      })()
+    : loadLocalDb().users;
   const map = new Map<string, SpecialtySummary>();
 
-  for (const user of db.users) {
+  for (const user of users) {
     if (user.role !== "freelancer" || !user.specialty?.trim()) continue;
     const key = user.specialty.trim().toLowerCase();
     const existing = map.get(key);
@@ -600,25 +663,31 @@ export async function getAvailableSpecialties(): Promise<SpecialtySummary[]> {
 
 /* ========================= BRIEFS STORE ========================= */
 
-export async function listBriefs(): Promise<BriefRecord[]> {
+export async function listBriefs(freelancerId?: string): Promise<BriefRecord[]> {
   const supabase = getSupabaseServerClient();
   if (supabase) {
-    try {
-      const { data: briefsData, error } = await supabase
-        .from("briefs")
-        .select("*")
-        .order("updated_at", { ascending: false });
+    if (!freelancerId) throw new Error("Freelancer account is required to load briefs.");
+    const { data: briefsData, error } = await supabase
+      .from("briefs")
+      .select("*")
+      .eq("freelancer_id", freelancerId)
+      .order("updated_at", { ascending: false });
+    if (error) throw new Error(`Could not load briefs from cloud storage: ${error.message}`);
 
-      if (!error && briefsData) {
-        const { data: gapsData } = await supabase.from("gaps").select("*");
-        const gapsByBrief = new Map<string, GapItem[]>();
-        for (const g of (gapsData ?? []) as GapItem[]) {
-          const list = gapsByBrief.get(g.brief_id) ?? [];
-          list.push(g);
-          gapsByBrief.set(g.brief_id, list);
-        }
+    if (!briefsData?.length) return [];
+    const { data: gapsData, error: gapsError } = await supabase
+      .from("gaps")
+      .select("*")
+      .in("brief_id", briefsData.map((brief) => brief.id));
+    if (gapsError) throw new Error(`Could not load brief details: ${gapsError.message}`);
+    const gapsByBrief = new Map<string, GapItem[]>();
+    for (const g of (gapsData ?? []) as GapItem[]) {
+      const list = gapsByBrief.get(g.brief_id) ?? [];
+      list.push(g);
+      gapsByBrief.set(g.brief_id, list);
+    }
 
-        return briefsData.map((b) => ({
+    return briefsData.map((b) => ({
           id: b.id,
           title: b.title ?? "Client Intake Brief",
           freelancer_id: b.freelancer_id,
@@ -640,15 +709,11 @@ export async function listBriefs(): Promise<BriefRecord[]> {
           gaps: (gapsByBrief.get(b.id) ?? []).sort(
             (a, b2) => b2.guess_cost_hours - a.guess_cost_hours
           ),
-        }));
-      }
-    } catch (err) {
-      console.warn("[BriefReady] Supabase listBriefs fallback to local:", err);
-    }
+    }));
   }
 
   const db = loadLocalDb();
-  return [...db.briefs].sort(
+  return [...db.briefs].filter((brief) => !freelancerId || brief.freelancer_id === freelancerId).sort(
     (a, b) =>
       new Date(b.updated_at || b.created_at).getTime() -
       new Date(a.updated_at || a.created_at).getTime()
@@ -658,21 +723,22 @@ export async function listBriefs(): Promise<BriefRecord[]> {
 export async function getBriefById(id: string): Promise<BriefRecord | null> {
   const supabase = getSupabaseServerClient();
   if (supabase) {
-    try {
-      const { data: brief, error } = await supabase
-        .from("briefs")
-        .select("*")
-        .eq("id", id)
-        .maybeSingle();
+    const { data: brief, error } = await supabase
+      .from("briefs")
+      .select("*")
+      .eq("id", id)
+      .maybeSingle();
+    if (error) throw new Error(`Could not load brief from cloud storage: ${error.message}`);
+    if (!brief) return null;
 
-      if (!error && brief) {
-        const { data: gaps } = await supabase
-          .from("gaps")
-          .select("*")
-          .eq("brief_id", id)
-          .order("guess_cost_hours", { ascending: false });
+    const { data: gaps, error: gapsError } = await supabase
+      .from("gaps")
+      .select("*")
+      .eq("brief_id", id)
+      .order("guess_cost_hours", { ascending: false });
+    if (gapsError) throw new Error(`Could not load brief questions: ${gapsError.message}`);
 
-        return {
+    return {
           id: brief.id,
           title: brief.title ?? "Client Intake Brief",
           freelancer_id: brief.freelancer_id,
@@ -692,11 +758,7 @@ export async function getBriefById(id: string): Promise<BriefRecord | null> {
           verified_quotes: (brief.verified_quotes ?? []) as VerifiedQuoteItem[],
           llm_mode: (brief.llm_mode ?? "mock") as "deepseek" | "mock",
           gaps: (gaps ?? []) as GapItem[],
-        };
-      }
-    } catch (err) {
-      console.warn("[BriefReady] Supabase getBriefById fallback to local:", err);
-    }
+    };
   }
 
   const db = loadLocalDb();
@@ -713,7 +775,8 @@ export async function createBriefRecord(input: {
   specialty?: string;
   niche?: Niche;
 }): Promise<BriefRecord> {
-  const db = loadLocalDb();
+  const supabase = getSupabaseServerClient();
+  const db = supabase ? null : loadLocalDb();
   const id = crypto.randomUUID();
   const now = new Date().toISOString();
 
@@ -730,13 +793,35 @@ export async function createBriefRecord(input: {
 
   // Match to a freelancer with that specialty if freelancerId wasn't explicitly passed
   let resolvedFreelancerId = input.freelancerId;
-  if (!resolvedFreelancerId) {
+  if (supabase && resolvedFreelancerId) {
+    const { data: freelancer, error } = await supabase
+      .from("users")
+      .select("id")
+      .eq("id", resolvedFreelancerId)
+      .eq("role", "freelancer")
+      .maybeSingle();
+    if (error) throw new Error(`Could not verify freelancer: ${error.message}`);
+    if (!freelancer) throw new Error("Choose an available freelancer before submitting the brief.");
+  }
+  if (!resolvedFreelancerId && supabase) {
+    const { data, error } = await supabase
+      .from("users")
+      .select("id")
+      .eq("role", "freelancer")
+      .ilike("specialty", resolvedSpecialty)
+      .limit(1);
+    if (error) throw new Error(`Could not find an available freelancer: ${error.message}`);
+    resolvedFreelancerId = data?.[0]?.id;
+  } else if (!resolvedFreelancerId && db) {
     const matchingFreelancer = db.users.find(
       (u) =>
         u.role === "freelancer" &&
         u.specialty?.toLowerCase() === resolvedSpecialty.toLowerCase()
     );
-    resolvedFreelancerId = matchingFreelancer?.id ?? "demo-freelancer-01";
+    resolvedFreelancerId = matchingFreelancer?.id;
+  }
+  if (!resolvedFreelancerId) {
+    throw new Error("No freelancer is registered for this specialty yet.");
   }
 
   const pipeline = await runAnalysisPipeline(
@@ -786,9 +871,7 @@ export async function createBriefRecord(input: {
     llm_mode: pipeline.llmMode,
   };
 
-  const supabase = getSupabaseServerClient();
   if (supabase) {
-    try {
       const { error: insertBriefError } = await supabase.from("briefs").insert({
         id: record.id,
         title: record.title,
@@ -796,6 +879,7 @@ export async function createBriefRecord(input: {
         client_id: record.client_id,
         client_name: record.client_name,
         client_email: record.client_email,
+        client_notes: record.client_notes,
         source_text: record.source_text,
         project_type: record.project_type,
         specialty: record.specialty,
@@ -807,9 +891,11 @@ export async function createBriefRecord(input: {
         created_at: record.created_at,
         updated_at: record.updated_at,
       });
-
-      if (!insertBriefError && record.gaps.length > 0) {
-        await supabase.from("gaps").insert(
+      if (insertBriefError) {
+        throw new Error(`Could not save brief to cloud storage: ${insertBriefError.message}`);
+      }
+      if (record.gaps.length > 0) {
+        const { error: insertGapsError } = await supabase.from("gaps").insert(
           record.gaps.map((g) => ({
             id: crypto.randomUUID(),
             brief_id: record.id,
@@ -825,14 +911,17 @@ export async function createBriefRecord(input: {
             approved_assumption: g.approved_assumption ?? false,
           }))
         );
+        if (insertGapsError) {
+          await supabase.from("briefs").delete().eq("id", record.id);
+          throw new Error(`Could not save brief questions: ${insertGapsError.message}`);
+        }
       }
-    } catch (err) {
-      console.warn("[BriefReady] Supabase createBriefRecord fallback to local:", err);
-    }
   }
 
-  db.briefs.unshift(record);
-  persistLocalDb(db);
+  if (db) {
+    db.briefs.unshift(record);
+    persistLocalDb(db);
+  }
 
   emitBriefEvent({
     type: "brief_created",
@@ -863,7 +952,6 @@ export async function updateBriefRecord(
 
   const supabase = getSupabaseServerClient();
   if (supabase) {
-    try {
       const { error } = await supabase
         .from("briefs")
         .update({
@@ -880,11 +968,12 @@ export async function updateBriefRecord(
           updated_at: next.updated_at,
         })
         .eq("id", next.id);
+      if (error) throw new Error(`Could not save brief changes: ${error.message}`);
 
-      if (!error) {
-        await supabase.from("gaps").delete().eq("brief_id", next.id);
-        if (next.gaps.length > 0) {
-          await supabase.from("gaps").insert(
+      const { error: deleteGapsError } = await supabase.from("gaps").delete().eq("brief_id", next.id);
+      if (deleteGapsError) throw new Error(`Could not update brief questions: ${deleteGapsError.message}`);
+      if (next.gaps.length > 0) {
+          const { error: insertGapsError } = await supabase.from("gaps").insert(
             next.gaps.map((g) => ({
               id: crypto.randomUUID(),
               brief_id: next.id,
@@ -900,21 +989,20 @@ export async function updateBriefRecord(
               approved_assumption: g.approved_assumption ?? false,
             }))
           );
-        }
+          if (insertGapsError) throw new Error(`Could not save brief questions: ${insertGapsError.message}`);
       }
-    } catch (err) {
-      console.warn("[BriefReady] Supabase updateBriefRecord fallback to local:", err);
-    }
   }
 
-  const db = loadLocalDb();
-  const idx = db.briefs.findIndex((b) => b.id === next.id);
-  if (idx >= 0) {
-    db.briefs[idx] = next;
-  } else {
-    db.briefs.unshift(next);
+  if (!supabase) {
+    const db = loadLocalDb();
+    const idx = db.briefs.findIndex((b) => b.id === next.id);
+    if (idx >= 0) {
+      db.briefs[idx] = next;
+    } else {
+      db.briefs.unshift(next);
+    }
+    persistLocalDb(db);
   }
-  persistLocalDb(db);
 
   emitBriefEvent({
     type: next.status === "locked" ? "brief_locked" : "brief_updated",
@@ -928,6 +1016,17 @@ export async function updateBriefRecord(
 }
 
 export async function markBriefRead(id: string): Promise<BriefRecord | null> {
+  const supabase = getSupabaseServerClient();
+  if (supabase) {
+    const { data, error } = await supabase
+      .from("briefs")
+      .update({ unread_by_freelancer: false })
+      .eq("id", id)
+      .select("id")
+      .maybeSingle();
+    if (error) throw new Error(`Could not mark brief as read: ${error.message}`);
+    return data ? getBriefById(id) : null;
+  }
   const db = loadLocalDb();
   const idx = db.briefs.findIndex((b) => b.id === id);
   if (idx === -1) return null;
@@ -961,22 +1060,21 @@ export async function lockBriefVersion(
 
   const supabase = getSupabaseServerClient();
   if (supabase) {
-    try {
-      await supabase.from("versions").insert({
+      const { error } = await supabase.from("versions").insert({
         id: version.id,
         brief_id: version.brief_id,
         report_json: version.report_json,
         locked: true,
         created_at: version.created_at,
       });
-    } catch (err) {
-      console.warn("[BriefReady] Supabase lockBriefVersion fallback:", err);
-    }
+      if (error) throw new Error(`Could not save the locked brief snapshot: ${error.message}`);
   }
 
-  const db = loadLocalDb();
-  db.versions.unshift(version);
-  persistLocalDb(db);
+  if (!supabase) {
+    const db = loadLocalDb();
+    db.versions.unshift(version);
+    persistLocalDb(db);
+  }
 
   return { brief: lockedBrief, version };
 }
@@ -984,6 +1082,22 @@ export async function lockBriefVersion(
 export async function getVersionsForBrief(
   briefId: string
 ): Promise<BriefVersion[]> {
+  const supabase = getSupabaseServerClient();
+  if (supabase) {
+    const { data, error } = await supabase
+      .from("versions")
+      .select("*")
+      .eq("brief_id", briefId)
+      .order("created_at", { ascending: false });
+    if (error) throw new Error(`Could not load brief snapshots: ${error.message}`);
+    return (data ?? []).map((version) => ({
+      id: version.id,
+      brief_id: version.brief_id,
+      report_json: version.report_json as BriefVersion["report_json"],
+      locked: Boolean(version.locked),
+      created_at: version.created_at,
+    }));
+  }
   const db = loadLocalDb();
   return db.versions.filter((v) => v.brief_id === briefId);
 }

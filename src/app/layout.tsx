@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "BriefReady — Zero-Hallucination Client Intake & Assumption Ledger",
+  title: "BriefReady — Clear project briefs",
   description:
-    "Transform vague client requests into a strict three-colour brief with verbatim verification and a measurable Assumption Ledger.",
+    "Turn client messages into clear project briefs, focused follow-up questions, and a shared project summary.",
 };
 
 export default function RootLayout({

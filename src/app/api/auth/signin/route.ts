@@ -3,6 +3,7 @@ import { z } from "zod";
 import { findUserByEmail } from "@/lib/store";
 import {
   SESSION_COOKIE_NAME,
+  assertAuthConfigured,
   sanitizeUser,
   signSessionToken,
   verifyPassword,
@@ -16,6 +17,7 @@ const SigninSchema = z.object({
 
 export async function POST(request: Request) {
   try {
+    assertAuthConfigured();
     const body = await request.json();
     const parsed = SigninSchema.safeParse(body);
 
@@ -68,6 +70,7 @@ export async function POST(request: Request) {
     response.cookies.set(SESSION_COOKIE_NAME, token, {
       httpOnly: true,
       sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
       path: "/",
       maxAge: 60 * 60 * 24 * 7,
     });

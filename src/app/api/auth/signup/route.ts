@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createUserRecord } from "@/lib/store";
-import { SESSION_COOKIE_NAME, signSessionToken } from "@/lib/server-auth";
+import { assertAuthConfigured, SESSION_COOKIE_NAME, signSessionToken } from "@/lib/server-auth";
 
 const SignupSchema = z.object({
   email: z.string().trim().email("Please enter a valid email address."),
@@ -15,6 +15,7 @@ const SignupSchema = z.object({
 
 export async function POST(request: Request) {
   try {
+    assertAuthConfigured();
     const body = await request.json();
     const parsed = SignupSchema.safeParse(body);
 
@@ -56,6 +57,7 @@ export async function POST(request: Request) {
     response.cookies.set(SESSION_COOKIE_NAME, token, {
       httpOnly: true,
       sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
       path: "/",
       maxAge: 60 * 60 * 24 * 7,
     });

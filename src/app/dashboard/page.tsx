@@ -30,6 +30,7 @@ export default function DashboardPage() {
 
   const [briefs, setBriefs] = useState<BriefRecord[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [showCreate, setShowCreate] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [liveConnected, setLiveConnected] = useState(false);
@@ -41,9 +42,13 @@ export default function DashboardPage() {
     try {
       const res = await fetch("/api/briefs", { cache: "no-store" });
       const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Could not load your briefs.");
       if (Array.isArray(data.briefs)) {
         setBriefs(data.briefs);
       }
+      setLoadError(null);
+    } catch (error) {
+      setLoadError(error instanceof Error ? error.message : "Could not load your briefs.");
     } finally {
       setLoading(false);
     }
@@ -213,7 +218,15 @@ export default function DashboardPage() {
           </div>
         ) : null}
 
-        {loading ? (
+        {loadError ? (
+          <div className="glass-panel mt-12 rounded-3xl p-10 text-center">
+            <h2 className="font-serif text-2xl text-[#f8f5f2]">Your briefs could not load</h2>
+            <p className="mt-2 text-sm text-[#f8f5f2]/65">{loadError}</p>
+            <Link href="/login/freelancer" className="btn-luxury-outline mt-5 inline-flex rounded-full px-5 py-2 text-xs uppercase tracking-widest">
+              Freelancer sign in
+            </Link>
+          </div>
+        ) : loading ? (
           <div className="mt-16 flex items-center justify-center gap-3 text-sm text-[#f8f5f2]/60">
             <Loader2 className="h-5 w-5 animate-spin text-[#d4af37]" />
             Loading studio ledger...

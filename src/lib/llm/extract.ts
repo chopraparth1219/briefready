@@ -152,6 +152,10 @@ export async function extractQuotes(sourceText: string): Promise<ExtractResult> 
   const apiKey = process.env.DEEPSEEK_API_KEY?.trim();
   const forceMock = process.env.MOCK_LLM === "1" || !apiKey;
 
+  if (!apiKey && process.env.NODE_ENV === "production" && process.env.MOCK_LLM !== "1") {
+    throw new Error("AI is not configured. Add DEEPSEEK_API_KEY to your deployment settings.");
+  }
+
   if (forceMock) {
     return {
       items: mockExtractQuotes(sourceText),
@@ -166,8 +170,9 @@ export async function extractQuotes(sourceText: string): Promise<ExtractResult> 
         "Content-Type": "application/json",
         Authorization: `Bearer ${apiKey}`,
       },
+      signal: AbortSignal.timeout(15000),
       body: JSON.stringify({
-        model: "deepseek-chat",
+        model: "deepseek-flash",
         temperature: 0,
         response_format: { type: "json_object" },
         messages: [
@@ -201,6 +206,9 @@ export async function extractQuotes(sourceText: string): Promise<ExtractResult> 
     };
   } catch (err) {
     console.warn("[BriefReady] DeepSeek extract fallback to mock:", err);
+    if (process.env.NODE_ENV === "production" && process.env.MOCK_LLM !== "1") {
+      throw new Error("AI analysis could not be completed. Check DEEPSEEK_API_KEY and try again.");
+    }
     return {
       items: mockExtractQuotes(sourceText),
       llmMode: "mock",

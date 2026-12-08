@@ -28,7 +28,7 @@ export async function runAnalysisPipeline(
   const { items: extracted, llmMode } = await extractQuotes(sourceText);
   const verifiedQuotes = verifyQuotes(sourceText, extracted);
   const rawGaps = findGaps(briefId, niche, verifiedQuotes, existingGaps);
-  const gaps = await generateGapWording(niche, rawGaps);
+  const gaps = await generateGapWording(niche, rawGaps, sourceText);
 
   return {
     verifiedQuotes,
@@ -173,7 +173,11 @@ export async function mergeReply(
     verifiedQuotes,
     preUpdatedGaps
   );
-  const gaps = await generateGapWording(brief.project_type, mergedGapsRaw);
+  const gaps = await generateGapWording(
+    brief.project_type,
+    mergedGapsRaw,
+    updatedSourceText
+  );
 
   const uniqueFields = Array.from(new Set(changedFields));
   const actorName =

@@ -1,36 +1,33 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# BriefReady
 
-## Getting Started
+BriefReady turns client messages into clear project briefs, points out missing details, and keeps client answers in a freelancer dashboard.
 
-First, run the development server:
+## Run locally
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+1. Install dependencies with `npm ci`.
+2. Copy `.env.example` to `.env.local` and add your Supabase values.
+3. Run the SQL in `src/lib/supabase/migrations.sql` in the Supabase SQL Editor.
+4. Start the app with `npm run dev`.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+When Supabase is not configured during local development, the app uses `.briefready-local-db.json` for a disposable local demo. Production requires Supabase configuration and will show an error rather than claiming data was saved when it was not.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Deploy
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+In your hosting provider's server environment settings, add:
 
-## Learn More
+- `NEXT_PUBLIC_SUPABASE_URL`: your Supabase project URL.
+- `SUPABASE_SECRET_KEY`: the server-only secret key from Supabase. Keep it secret and never add a `NEXT_PUBLIC_` prefix.
+- `AUTH_SECRET`: a long random secret used to sign login sessions.
+- `DEEPSEEK_API_KEY`: required for AI extraction and client-specific follow-up questions in production.
+- `MOCK_LLM`: optional; set to `1` only when you intentionally want to disable AI and use the built-in questions.
 
-To learn more about Next.js, take a look at the following resources:
+Run the SQL migration before deploying. Accounts are saved in `public.users`; passwords are stored as salted scrypt hashes, never as plain text. Briefs, answers, change history, and locked PDF snapshots are stored in `public.briefs`, `public.gaps`, and `public.versions`. The secret key is used only on the server to access these tables. Never add it to client-side code or commit it to Git.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+After setting these values, redeploy the app. Then create a new account and submit a brief to confirm both appear in the cloud dashboard.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Scripts
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `npm run dev` — local development server
+- `npm run build` — production build
+- `npm run start` — serve a production build
+- `npm run lint` — lint the project

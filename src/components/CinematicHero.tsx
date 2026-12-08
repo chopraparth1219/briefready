@@ -19,14 +19,46 @@ export function CinematicHero() {
     <div className="relative flex flex-col overflow-hidden">
       {/* Full-Screen Cinematic Hero */}
       <section className="relative flex min-h-[92vh] items-center justify-center overflow-hidden px-6 py-20">
-        {/* Ambient Animated Background Image */}
-        <div
-          className="animate-ken-burns absolute inset-0 bg-cover bg-center bg-no-repeat"
-          style={{
-            backgroundImage: "url('/images/hero-bg.jpg')",
-          }}
-        />
-        {/* Moody Warm Espresso & Charcoal Gradient Overlay */}
+        {/* Decorative web development workspace illustration */}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_72%_42%,rgba(42,94,111,0.34),transparent_42%)]" />
+          <div className="absolute right-[-7rem] top-[12%] hidden w-[58%] rotate-[-5deg] opacity-45 blur-[0.2px] lg:block">
+            <div className="overflow-hidden rounded-2xl border border-[#8bc8d4]/25 bg-[#101b22]/80 shadow-[0_30px_120px_rgba(0,0,0,0.55)]">
+              <div className="flex h-11 items-center gap-2 border-b border-white/10 px-4">
+                <span className="h-2.5 w-2.5 rounded-full bg-[#e69c5d]/70" />
+                <span className="h-2.5 w-2.5 rounded-full bg-[#d4af37]/70" />
+                <span className="h-2.5 w-2.5 rounded-full bg-emerald-300/70" />
+                <span className="ml-4 rounded-md bg-white/5 px-4 py-1 text-[10px] tracking-wide text-white/40">studio.example / preview</span>
+              </div>
+              <div className="grid min-h-[330px] grid-cols-[1.1fr_0.9fr]">
+                <div className="space-y-4 border-r border-white/10 p-7 font-mono text-[11px] leading-6 text-[#d5e2e3]/65">
+                  <div><span className="text-[#e69c5d]">const</span> project = <span className="text-[#d4af37]">&#123;</span></div>
+                  <div className="pl-5">pages: <span className="text-emerald-300">[&quot;home&quot;, &quot;work&quot;]</span>,</div>
+                  <div className="pl-5">design: <span className="text-emerald-300">&quot;responsive&quot;</span>,</div>
+                  <div className="pl-5">launch: <span className="text-emerald-300">&quot;ready to ship&quot;</span></div>
+                  <div><span className="text-[#d4af37]">&#125;</span>;</div>
+                  <div className="mt-8 h-2 w-4/5 rounded bg-[#8bc8d4]/20" />
+                  <div className="h-2 w-3/5 rounded bg-white/10" />
+                  <div className="h-2 w-2/3 rounded bg-white/10" />
+                </div>
+                <div className="flex flex-col justify-between p-6">
+                  <div className="rounded-xl border border-white/10 bg-[#f8f5f2]/5 p-5">
+                    <div className="mb-4 h-2 w-20 rounded bg-[#d4af37]/60" />
+                    <div className="h-3 w-4/5 rounded bg-white/45" />
+                    <div className="mt-2 h-3 w-3/5 rounded bg-white/25" />
+                    <div className="mt-5 h-20 rounded-lg bg-gradient-to-br from-[#254e5b]/80 via-[#496d6d]/45 to-[#d4af37]/20" />
+                    <div className="mt-4 h-7 w-24 rounded-full bg-[#d4af37]/60" />
+                  </div>
+                  <div className="flex gap-3">
+                    <div className="h-14 flex-1 rounded-lg border border-white/10 bg-white/5" />
+                    <div className="h-14 flex-1 rounded-lg border border-white/10 bg-white/5" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        {/* Dark overlay keeps the text easy to read */}
         <div className="absolute inset-0 bg-gradient-to-b from-[#1a1512]/88 via-[#1a1512]/62 to-[#1a1512]" />
         <div className="absolute inset-0 bg-gradient-to-r from-[#1a1512]/92 via-[#1a1512]/55 to-transparent" />
 
@@ -47,8 +79,7 @@ export function CinematicHero() {
             </h1>
 
             <p className="animate-fade-in-delay-1 mx-auto mt-5 max-w-2xl text-base font-light leading-relaxed text-[#f8f5f2]/80 sm:text-lg">
-              Turn vague client inquiries into a strict three-colour specification and a measurable{" "}
-              <span className="font-medium text-[#d4af37]">Assumption Ledger</span>. Zero AI guesswork—every confirmed item is verified verbatim and synced live.
+              Turn client messages into clear project briefs. See what is agreed, what is missing, and what needs an answer.
             </p>
 
             <div className="animate-fade-in-delay-2 mt-7 flex flex-wrap items-center justify-center gap-4">
@@ -56,7 +87,7 @@ export function CinematicHero() {
                 href="/login/freelancer"
                 className="btn-luxury-outline rounded-full px-6 py-2.5 text-[11px] font-medium uppercase tracking-[0.22em]"
               >
-                Freelancer Studio Sign-In
+                Freelancer sign in
               </Link>
               <Link
                 href="/client/request"
@@ -64,14 +95,14 @@ export function CinematicHero() {
               >
                 <span className="inline-flex items-center gap-1.5">
                   <Sparkles className="h-3.5 w-3.5" />
-                  Client: Choose Specialty
+                  Start a client request
                 </span>
               </Link>
               <Link
                 href="/login/client"
                 className="rounded-full border border-white/15 bg-white/5 px-6 py-2.5 text-[11px] font-medium uppercase tracking-[0.22em] text-[#f8f5f2]/80 backdrop-blur-md transition-all duration-300 hover:border-[#e69c5d]/50 hover:text-[#f8f5f2]"
               >
-                Client Portal Login
+                Client sign in
               </Link>
             </div>
           </div>
@@ -87,10 +118,10 @@ export function CinematicHero() {
       <section className="mx-auto w-full max-w-6xl px-6 py-20">
         <RevealOnScroll className="mb-12 text-center">
           <span className="text-[11px] uppercase tracking-[0.3em] text-[#d4af37]">
-            The Three-Colour Protocol
+            How it works
           </span>
           <h2 className="mt-2 font-serif text-3xl font-medium text-[#f8f5f2] sm:text-4xl">
-            Every Sentence Audited. Every Gap Priced.
+            Clear briefs. Fewer surprises.
           </h2>
         </RevealOnScroll>
 
@@ -101,13 +132,13 @@ export function CinematicHero() {
                 <CheckCircle2 className="h-5 w-5" />
               </div>
               <span className="text-[11px] uppercase tracking-[0.25em] text-emerald-400">
-                Green • Confirmed
+                Confirmed
               </span>
               <h3 className="mt-2 font-serif text-xl text-[#f8f5f2]">
-                Verbatim Verified
+                Details you shared
               </h3>
               <p className="mt-2 text-sm leading-relaxed text-[#f8f5f2]/65">
-                Never trusted blindly from an LLM. Marked confirmed only when the exact substring exists verbatim inside the client&apos;s raw message.
+                We show the details found in the client&apos;s message so everyone can see what is already agreed.
               </p>
             </div>
           </RevealOnScroll>
@@ -118,13 +149,13 @@ export function CinematicHero() {
                 <AlertTriangle className="h-5 w-5" />
               </div>
               <span className="text-[11px] uppercase tracking-[0.25em] text-amber-400">
-                Amber • Vague / Demoted
+                Needs a quick check
               </span>
               <h3 className="mt-2 font-serif text-xl text-[#f8f5f2]">
-                Anti-Hallucination Shield
+                Clear follow-up questions
               </h3>
               <p className="mt-2 text-sm leading-relaxed text-[#f8f5f2]/65">
-                Non-committal phrases (&ldquo;soonish&rdquo;, &ldquo;TBD&rdquo;) or any LLM quote that fails exact substring verification is auto-demoted to Amber.
+                Vague details are flagged, then the client gets a focused question to clear them up.
               </p>
             </div>
           </RevealOnScroll>
@@ -135,13 +166,13 @@ export function CinematicHero() {
                 <XCircle className="h-5 w-5" />
               </div>
               <span className="text-[11px] uppercase tracking-[0.25em] text-red-400">
-                Red • Not Said
+                Still missing
               </span>
               <h3 className="mt-2 font-serif text-xl text-[#f8f5f2]">
-                Custom Specialty Audit
+                Important details
               </h3>
               <p className="mt-2 text-sm leading-relaxed text-[#f8f5f2]/65">
-                Deterministic server code checks every freelancer&apos;s custom specialty, ranks missing items by risk hours, and drafts clear default assumptions.
+                The brief highlights missing project details and suggests a starting point when the client is unsure.
               </p>
             </div>
           </RevealOnScroll>
@@ -155,10 +186,10 @@ export function CinematicHero() {
               </div>
               <div>
                 <h4 className="font-serif text-lg text-[#f8f5f2]">
-                  Real-Time Client Assumption Ledger
+                  Client updates
                 </h4>
                 <p className="mt-1 text-sm text-[#f8f5f2]/65">
-                  Whenever a client edits details, approves an assumption, or updates an answer, the freelancer&apos;s dashboard updates instantaneously with a full change audit.
+                  New answers and changes are saved to the freelancer&apos;s brief so they can review the latest details.
                 </p>
               </div>
             </div>
@@ -171,10 +202,10 @@ export function CinematicHero() {
               </div>
               <div>
                 <h4 className="font-serif text-lg text-[#f8f5f2]">
-                  Version Lock &amp; PDF Contract Snapshot
+                  Save and share the final brief
                 </h4>
                 <p className="mt-1 text-sm text-[#f8f5f2]/65">
-                  Lock the final brief into an immutable version and export an executive BriefReady PDF specification before writing a single line of work.
+                  Save a final version and download a PDF summary before work begins.
                 </p>
               </div>
             </div>

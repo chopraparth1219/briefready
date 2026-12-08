@@ -61,9 +61,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ brief, report }, { status: 201 });
   } catch (error) {
     console.error("[POST /api/analyze] Error:", error);
-    return NextResponse.json(
-      { error: "Failed to analyze client brief." },
-      { status: 500 }
-    );
+    const message =
+      error instanceof Error &&
+      (error.message.includes("not configured") || error.message.includes("AI analysis") || error.message.includes("AI follow-up"))
+        ? error.message
+        : "Could not analyze and save the brief. Please try again.";
+    return NextResponse.json({ error: message }, { status: 503 });
   }
 }

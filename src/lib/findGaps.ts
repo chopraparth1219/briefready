@@ -103,9 +103,7 @@ export function findGaps(
         status: "amber",
         quote: amberMatch.exactQuote,
         guess_cost_hours: item.guessCostHours,
-        question_text:
-          prior?.question_text ??
-          `You mentioned "${amberMatch.exactQuote}" regarding ${item.label.toLowerCase()} — could you confirm the exact specifics?`,
+        question_text: null,
         assumption_text:
           prior?.assumption_text ??
           `If we don't hear from you, we will assume ${item.fallbackAssumption}.`,
