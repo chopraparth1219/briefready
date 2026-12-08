@@ -32,9 +32,12 @@ export async function POST(request: Request) {
     }
 
     const session = await getServerSession();
-    let activeUser = session ? await findUserById(session.userId) : null;
-    if (!activeUser && parsed.data.freelancerId) {
-      activeUser = await findUserById(parsed.data.freelancerId);
+    if (!session || session.role !== "freelancer") {
+      return NextResponse.json({ error: "Freelancer sign-in required." }, { status: 401 });
+    }
+    const activeUser = await findUserById(session.userId);
+    if (!activeUser || activeUser.role !== "freelancer") {
+      return NextResponse.json({ error: "Freelancer account not found." }, { status: 401 });
     }
 
     const brief = await createBriefRecord({
@@ -44,16 +47,10 @@ export async function POST(request: Request) {
         (activeUser?.role === "freelancer" ? activeUser.specialty ?? undefined : undefined),
       niche: parsed.data.niche,
       title: parsed.data.title,
-      clientId: session?.role === "client" ? session.userId : null,
-      clientName:
-        parsed.data.clientName ||
-        (session?.role === "client" ? activeUser?.name : undefined),
-      clientEmail:
-        parsed.data.clientEmail ||
-        (session?.role === "client" ? activeUser?.email : undefined),
-      freelancerId:
-        parsed.data.freelancerId ||
-        (session?.role === "freelancer" ? session.userId : undefined),
+      clientId: null,
+      clientName: parsed.data.clientName,
+      clientEmail: parsed.data.clientEmail,
+      freelancerId: session.userId,
     });
 
     const report = buildReportFromBrief(brief);

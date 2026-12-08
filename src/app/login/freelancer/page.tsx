@@ -20,7 +20,7 @@ export default function FreelancerLoginPage() {
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [specialty, setSpecialty] = useState("");
   const [name, setName] = useState("");
-  const [email, setEmail] = useState("atelier@briefready.studio");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -29,12 +29,7 @@ export default function FreelancerLoginPage() {
   const handleModeSwitch = (nextMode: "signin" | "signup") => {
     setMode(nextMode);
     setError(null);
-    if (nextMode === "signup" && email === "atelier@briefready.studio") {
-      setEmail("");
-      setPassword("");
-    } else if (nextMode === "signin" && !email) {
-      setEmail("atelier@briefready.studio");
-    }
+    if (nextMode === "signup") setPassword("");
   };
 
   const handleSubmit = async (e: React.FormEvent) => {

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getBriefById, lockBriefVersion } from "@/lib/store";
 import { buildReportFromBrief } from "@/lib/pipeline";
 import { renderBriefPdfBuffer } from "@/lib/pdf/BriefPdfDocument";
+import { getServerSession } from "@/lib/server-auth";
 
 export const runtime = "nodejs";
 
@@ -11,9 +12,16 @@ export async function POST(
 ) {
   try {
     const { id } = await context.params;
+    const session = await getServerSession();
+    if (!session || session.role !== "freelancer") {
+      return NextResponse.json({ error: "Freelancer sign-in required." }, { status: 401 });
+    }
     const brief = await getBriefById(id);
 
     if (!brief) {
+      return NextResponse.json({ error: "Brief not found." }, { status: 404 });
+    }
+    if (brief.freelancer_id !== session.userId) {
       return NextResponse.json({ error: "Brief not found." }, { status: 404 });
     }
 
@@ -39,9 +47,18 @@ export async function GET(
 ) {
   try {
     const { id } = await context.params;
+    const session = await getServerSession();
+    if (!session) {
+      return NextResponse.json({ error: "Sign in to download this brief." }, { status: 401 });
+    }
     const brief = await getBriefById(id);
 
     if (!brief) {
+      return NextResponse.json({ error: "Brief not found." }, { status: 404 });
+    }
+    const isFreelancerOwner = session.role === "freelancer" && brief.freelancer_id === session.userId;
+    const isClientOwner = session.role === "client" && brief.client_id === session.userId;
+    if (!isFreelancerOwner && !isClientOwner) {
       return NextResponse.json({ error: "Brief not found." }, { status: 404 });
     }
 

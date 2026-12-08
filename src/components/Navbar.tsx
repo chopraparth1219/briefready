@@ -17,6 +17,8 @@ export function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
   const user = useStoredSession();
+  const dashboardHref = user?.role === "client" ? "/client/dashboard" : "/dashboard";
+  const dashboardLabel = user?.role === "client" ? "My Requests" : "Dashboard";
 
   const handleLogout = async () => {
     await signOutUser();
@@ -42,7 +44,7 @@ export function Navbar() {
 
         <nav className="flex items-center gap-3 sm:gap-5">
           <Link
-            href="/dashboard"
+            href={dashboardHref}
             className={`flex items-center gap-1.5 text-xs uppercase tracking-widest transition-colors ${
               pathname.startsWith("/dashboard")
                 ? "text-[#d4af37]"
@@ -50,7 +52,7 @@ export function Navbar() {
             }`}
           >
             <LayoutDashboard className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Dashboard</span>
+            <span className="hidden sm:inline">{dashboardLabel}</span>
           </Link>
 
           <Link

@@ -47,6 +47,34 @@ function mapStoredUser(row: Record<string, unknown>): StoredUserRecord {
   };
 }
 
+function mapBriefRow(
+  row: Record<string, unknown>,
+  gaps: GapItem[] = []
+): BriefRecord {
+  const createdAt = String(row.created_at);
+  return {
+    id: String(row.id),
+    title: String(row.title ?? "Client request"),
+    freelancer_id: String(row.freelancer_id),
+    client_id: (row.client_id as string | null) ?? null,
+    client_name: (row.client_name as string | null) ?? null,
+    client_email: (row.client_email as string | null) ?? null,
+    client_notes: (row.client_notes as string | null) ?? null,
+    source_text: String(row.source_text ?? ""),
+    project_type: row.project_type as Niche,
+    specialty: String(row.specialty ?? row.project_type),
+    status: row.status as BriefStatus,
+    created_at: createdAt,
+    updated_at: String(row.updated_at ?? createdAt),
+    last_client_update_at: (row.last_client_update_at as string | null) ?? null,
+    unread_by_freelancer: Boolean(row.unread_by_freelancer),
+    client_changes: (row.client_changes as BriefRecord["client_changes"]) ?? [],
+    verified_quotes: (row.verified_quotes as VerifiedQuoteItem[]) ?? [],
+    llm_mode: (row.llm_mode as "deepseek" | "mock") ?? "mock",
+    gaps,
+  };
+}
+
 const LOCAL_DB_PATH = path.join(process.cwd(), ".briefready-local-db.json");
 
 declare global {
@@ -671,6 +699,7 @@ export async function listBriefs(freelancerId?: string): Promise<BriefRecord[]> 
       .from("briefs")
       .select("*")
       .eq("freelancer_id", freelancerId)
+      .neq("status", "draft")
       .order("updated_at", { ascending: false });
     if (error) throw new Error(`Could not load briefs from cloud storage: ${error.message}`);
 
@@ -713,11 +742,14 @@ export async function listBriefs(freelancerId?: string): Promise<BriefRecord[]> 
   }
 
   const db = loadLocalDb();
-  return [...db.briefs].filter((brief) => !freelancerId || brief.freelancer_id === freelancerId).sort(
+  return [...db.briefs]
+    .filter((brief) => brief.status !== "draft")
+    .filter((brief) => !freelancerId || brief.freelancer_id === freelancerId)
+    .sort(
     (a, b) =>
       new Date(b.updated_at || b.created_at).getTime() -
       new Date(a.updated_at || a.created_at).getTime()
-  );
+    );
 }
 
 export async function getBriefById(id: string): Promise<BriefRecord | null> {
@@ -763,6 +795,188 @@ export async function getBriefById(id: string): Promise<BriefRecord | null> {
 
   const db = loadLocalDb();
   return db.briefs.find((b) => b.id === id) ?? null;
+}
+
+export async function listClientRequests(clientId: string): Promise<BriefRecord[]> {
+  const supabase = getSupabaseServerClient();
+  if (supabase) {
+    const { data: rows, error } = await supabase
+      .from("briefs")
+      .select("*")
+      .eq("client_id", clientId)
+      .order("updated_at", { ascending: false });
+    if (error) throw new Error(`Could not load your requests: ${error.message}`);
+    if (!rows?.length) return [];
+
+    const { data: gapRows, error: gapsError } = await supabase
+      .from("gaps")
+      .select("*")
+      .in("brief_id", rows.map((row) => row.id));
+    if (gapsError) throw new Error(`Could not load request details: ${gapsError.message}`);
+    const gapsByBrief = new Map<string, GapItem[]>();
+    for (const gap of (gapRows ?? []) as GapItem[]) {
+      const list = gapsByBrief.get(gap.brief_id) ?? [];
+      list.push(gap);
+      gapsByBrief.set(gap.brief_id, list);
+    }
+    return rows.map((row) => mapBriefRow(row, gapsByBrief.get(row.id) ?? []));
+  }
+
+  return loadLocalDb().briefs
+    .filter((brief) => brief.client_id === clientId)
+    .sort((a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime());
+}
+
+export async function saveClientRequestDraft(input: {
+  id?: string;
+  clientId: string;
+  clientName: string;
+  clientEmail: string;
+  freelancerId: string;
+  specialty: string;
+  title?: string;
+  sourceText: string;
+}): Promise<BriefRecord> {
+  const supabase = getSupabaseServerClient();
+  const db = supabase ? null : loadLocalDb();
+  const specialty = input.specialty.trim();
+  const projectType = inferChecklistTemplate(specialty);
+  const now = new Date().toISOString();
+  const title = input.title?.trim() || "Untitled request";
+  const sourceText = input.sourceText.trim();
+
+  if (supabase) {
+    const { data: freelancer, error: freelancerError } = await supabase
+      .from("users")
+      .select("id")
+      .eq("id", input.freelancerId)
+      .eq("role", "freelancer")
+      .maybeSingle();
+    if (freelancerError) throw new Error(`Could not verify freelancer: ${freelancerError.message}`);
+    if (!freelancer) throw new Error("Select an available freelancer before saving this request.");
+
+    const values = {
+      title,
+      freelancer_id: input.freelancerId,
+      client_id: input.clientId,
+      client_name: input.clientName.trim(),
+      client_email: input.clientEmail.trim().toLowerCase(),
+      source_text: sourceText,
+      project_type: projectType,
+      specialty,
+      status: "draft",
+      updated_at: now,
+    };
+
+    if (input.id) {
+      const { data, error } = await supabase
+        .from("briefs")
+        .update(values)
+        .eq("id", input.id)
+        .eq("client_id", input.clientId)
+        .eq("status", "draft")
+        .select("*")
+        .maybeSingle();
+      if (error) throw new Error(`Could not save your draft: ${error.message}`);
+      if (!data) throw new Error("This saved request could not be found. Refresh your requests and try again.");
+      return mapBriefRow(data);
+    }
+
+    const { data, error } = await supabase
+      .from("briefs")
+      .insert({
+        ...values,
+        id: crypto.randomUUID(),
+        client_changes: [],
+        verified_quotes: [],
+        unread_by_freelancer: false,
+        llm_mode: "mock",
+        created_at: now,
+      })
+      .select("*")
+      .single();
+    if (error) throw new Error(`Could not save your draft: ${error.message}`);
+    return mapBriefRow(data);
+  }
+
+  const localDb = db!;
+  const client = localDb.users.find((user) => user.id === input.clientId && user.role === "client");
+  const freelancer = localDb.users.find((user) => user.id === input.freelancerId && user.role === "freelancer");
+  if (!client || !freelancer) throw new Error("Your account or selected freelancer could not be found.");
+
+  const record: BriefRecord = {
+    id: input.id ?? crypto.randomUUID(),
+    title,
+    freelancer_id: input.freelancerId,
+    client_id: input.clientId,
+    client_name: input.clientName.trim(),
+    client_email: input.clientEmail.trim().toLowerCase(),
+    client_notes: null,
+    source_text: sourceText,
+    project_type: projectType,
+    specialty,
+    status: "draft",
+    created_at: now,
+    updated_at: now,
+    last_client_update_at: null,
+    unread_by_freelancer: false,
+    client_changes: [],
+    gaps: [],
+    verified_quotes: [],
+    llm_mode: "mock",
+  };
+  const existingIndex = localDb.briefs.findIndex(
+    (brief) => brief.id === input.id && brief.client_id === input.clientId && brief.status === "draft"
+  );
+  if (input.id && existingIndex < 0) throw new Error("This saved request could not be found.");
+  if (existingIndex >= 0) {
+    record.created_at = localDb.briefs[existingIndex].created_at;
+    localDb.briefs[existingIndex] = record;
+  } else {
+    localDb.briefs.unshift(record);
+  }
+  persistLocalDb(localDb);
+  return record;
+}
+
+export async function submitClientRequestDraft(
+  briefId: string,
+  clientId: string
+): Promise<BriefRecord> {
+  const draft = await getBriefById(briefId);
+  if (!draft || draft.client_id !== clientId || draft.status !== "draft") {
+    throw new Error("Saved request not found.");
+  }
+  if (draft.source_text.trim().length < 10) {
+    throw new Error("Add at least 10 characters describing your project before submitting.");
+  }
+
+  const pipeline = await runAnalysisPipeline(
+    draft.id,
+    draft.project_type,
+    draft.source_text
+  );
+  const now = new Date().toISOString();
+  const submittedEvent = {
+    id: `chg-submit-${Date.now()}`,
+    timestamp: now,
+    actor_name: draft.client_name || "Client",
+    actor_email: draft.client_email,
+    summary: "Client submitted a project request",
+    changed_fields: ["Initial project brief"],
+  };
+
+  return updateBriefRecord(
+    {
+      ...draft,
+      status: "pending_client",
+      gaps: pipeline.gaps,
+      verified_quotes: pipeline.verifiedQuotes,
+      llm_mode: pipeline.llmMode,
+      client_changes: [submittedEvent, ...(draft.client_changes ?? [])],
+    },
+    { isClientChange: true, eventSummary: submittedEvent.summary }
+  );
 }
 
 export async function createBriefRecord(input: {

@@ -23,7 +23,7 @@ function ClientLoginForm() {
 
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [name, setName] = useState("");
-  const [email, setEmail] = useState("elena@aurelia.com");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
 
@@ -50,12 +50,7 @@ function ClientLoginForm() {
   const handleModeSwitch = (nextMode: "signin" | "signup") => {
     setMode(nextMode);
     setError(null);
-    if (nextMode === "signup" && email === "elena@aurelia.com") {
-      setEmail("");
-      setPassword("");
-    } else if (nextMode === "signin" && !email) {
-      setEmail("elena@aurelia.com");
-    }
+    if (nextMode === "signup") setPassword("");
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -72,7 +67,7 @@ function ClientLoginForm() {
         mode,
       });
 
-      if (redirectParam) {
+      if (redirectParam?.startsWith("/")) {
         router.push(redirectParam);
         return;
       }
@@ -82,10 +77,7 @@ function ClientLoginForm() {
         return;
       }
 
-      const query = selectedSpecialty
-        ? `?specialty=${encodeURIComponent(selectedSpecialty)}`
-        : "";
-      router.push(`/client/request${query}`);
+      router.push("/client/dashboard");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Authentication failed");
       setLoading(false);
@@ -245,21 +237,16 @@ function ClientLoginForm() {
             </>
           ) : (
             <>
-              {redirectParam || briefId.trim()
+              {mode === "signup"
+                ? "Create Client Account"
+                : redirectParam || briefId.trim()
                 ? "Sign In & Open Brief"
-                : "Sign In & Request Specialty"}
+                : "Sign In"}
               <ArrowRight className="h-4 w-4" />
             </>
           )}
         </button>
       </form>
-
-      {mode === "signin" ? (
-        <div className="mt-5 rounded-xl border border-white/10 bg-black/30 p-3.5 text-[11px] text-[#f8f5f2]/60">
-          Demo Client: <span className="text-[#e69c5d]">elena@aurelia.com</span>{" "}
-          / Password: <span className="font-mono text-[#f8f5f2]/85">Client!2026</span>
-        </div>
-      ) : null}
 
       <p className="mt-6 text-center text-xs text-[#f8f5f2]/50">
         Are you a studio freelancer?{" "}

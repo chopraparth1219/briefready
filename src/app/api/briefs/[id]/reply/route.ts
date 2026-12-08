@@ -52,7 +52,10 @@ export async function POST(
     }
 
     const session = await getServerSession();
-    const actor = session ? await findUserById(session.userId) : null;
+    if (!session || session.role !== "client" || brief.client_id !== session.userId) {
+      return NextResponse.json({ error: "Sign in to the client account that owns this request." }, { status: 403 });
+    }
+    const actor = await findUserById(session.userId);
 
     const merged = await mergeReply(brief, {
       freeformReply: parsed.data.freeformReply,

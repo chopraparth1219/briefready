@@ -116,6 +116,7 @@ export default function DashboardPage() {
   };
 
   const unreadCount = briefs.filter((b) => b.unread_by_freelancer).length;
+  const pendingRequestCount = briefs.filter((b) => b.status === "pending_client").length;
 
   return (
     <div className="min-h-screen flex flex-col bg-[#1a1512] text-[#f8f5f2]">
@@ -145,10 +146,16 @@ export default function DashboardPage() {
                   {unreadCount} Client Update{unreadCount === 1 ? "" : "s"}
                 </span>
               ) : null}
+
+              {pendingRequestCount > 0 ? (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/40 bg-sky-500/10 px-3 py-0.5 text-[10px] font-semibold uppercase tracking-widest text-sky-200">
+                  {pendingRequestCount} Pending Request{pendingRequestCount === 1 ? "" : "s"}
+                </span>
+              ) : null}
             </div>
 
             <h1 className="mt-2 font-serif text-4xl font-medium text-[#f8f5f2]">
-              Active Client Briefs
+              Client Requests
             </h1>
 
             <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-[#f8f5f2]/65">
@@ -291,7 +298,11 @@ export default function DashboardPage() {
                           {brief.status === "locked" ? (
                             <Lock className="h-3 w-3" />
                           ) : null}
-                          {brief.status.replace("_", " ")}
+                          {brief.status === "pending_client"
+                            ? "Pending request"
+                            : brief.status === "locked"
+                              ? "Completed"
+                              : brief.status.replace("_", " ")}
                         </span>
                       </div>
                     </div>

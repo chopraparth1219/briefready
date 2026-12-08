@@ -1,9 +1,14 @@
-import { subscribeBriefEvents } from "@/lib/store";
+import { getBriefById, subscribeBriefEvents } from "@/lib/store";
+import { getServerSession } from "@/lib/server-auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
+  const session = await getServerSession();
+  if (!session || session.role !== "freelancer") {
+    return new Response("Freelancer sign-in required.", { status: 401 });
+  }
   const encoder = new TextEncoder();
   let unsubscribe: (() => void) | null = null;
   let heartbeat: ReturnType<typeof setInterval> | null = null;
@@ -17,13 +22,14 @@ export async function GET() {
       );
 
       unsubscribe = subscribeBriefEvents((event) => {
-        try {
-          controller.enqueue(
-            encoder.encode(`data: ${JSON.stringify(event)}\n\n`)
-          );
-        } catch {
-          // ignore closed stream
-        }
+        void getBriefById(event.briefId).then((brief) => {
+          if (!brief || brief.freelancer_id !== session.userId) return;
+          try {
+            controller.enqueue(encoder.encode(`data: ${JSON.stringify(event)}\n\n`));
+          } catch {
+            // ignore closed stream
+          }
+        }).catch(() => {});
       });
 
       heartbeat = setInterval(() => {
