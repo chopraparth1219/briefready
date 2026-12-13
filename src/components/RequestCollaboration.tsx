@@ -44,9 +44,11 @@ function statusTone(status: ScopeChangeRequest["classification"]) {
 export function RequestCollaboration({
   brief,
   onBriefUpdated,
+  readOnly = false,
 }: {
   brief: BriefRecord;
   onBriefUpdated: (brief: BriefRecord) => void;
+  readOnly?: boolean;
 }) {
   const session = useStoredSession();
   const [messages, setMessages] = useState<BriefMessage[]>([]);
@@ -208,7 +210,7 @@ export function RequestCollaboration({
     }
   };
 
-  const actions = session?.role === "freelancer" ? NEXT_ACTIONS[brief.status] ?? [] : [];
+  const actions = !readOnly && session?.role === "freelancer" ? NEXT_ACTIONS[brief.status] ?? [] : [];
 
   return (
     <div className="space-y-6">
@@ -244,22 +246,22 @@ export function RequestCollaboration({
             return <div key={message.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}><div className={`max-w-[88%] rounded-2xl border px-4 py-3 sm:max-w-[75%] ${mine ? "border-sky-200/20 bg-sky-100/10" : "border-white/10 bg-black/20"}`}><div className="flex items-center gap-2 text-[10px] text-white/50"><span className="font-semibold text-white/75">{message.sender_name}</span><span>{message.sender_role === "client" ? "Client" : "Freelancer"}</span><time dateTime={message.created_at}>{new Date(message.created_at).toLocaleString()}</time></div><p className="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-white/90">{message.body}</p></div></div>;
           })}
         </div>
-        <form onSubmit={sendMessage} className="flex flex-col gap-2 border-t border-white/10 p-4 sm:flex-row sm:items-end sm:px-6">
+        {readOnly ? <p className="border-t border-white/10 px-5 py-4 text-xs text-white/45 sm:px-6">Read-only view: project messages cannot be sent here.</p> : <form onSubmit={sendMessage} className="flex flex-col gap-2 border-t border-white/10 p-4 sm:flex-row sm:items-end sm:px-6">
           <label className="sr-only" htmlFor="project-chat-message">Write a project message</label>
           <textarea id="project-chat-message" rows={2} maxLength={4000} value={messageText} onChange={(event) => setMessageText(event.target.value)} placeholder="Write a message to the other participant..." className="min-h-[54px] flex-1 resize-y rounded-xl border border-white/15 bg-black/30 px-4 py-3 text-sm text-white outline-none placeholder:text-white/35 focus:border-sky-100/50" />
           <button type="submit" disabled={sending || !messageText.trim()} className="btn-luxury inline-flex h-11 items-center justify-center gap-2 rounded-full px-5 text-[10px] font-semibold uppercase tracking-wider disabled:opacity-50">{sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}Send</button>
-        </form>
+        </form>}
       </section>
 
       {brief.status === "locked" ? (
         <section className="glass-panel space-y-4 rounded-2xl p-5 sm:p-7">
           <div className="flex items-start gap-3"><div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-200/25 bg-amber-200/10 text-amber-100"><Sparkles className="h-5 w-5" /></div><div><h2 className="font-serif text-xl text-white">Check a scope change</h2><p className="mt-1 text-xs leading-relaxed text-white/55">Compare a new request with the locked brief. AI suggests a match; the freelancer makes the final decision.</p></div></div>
-          <form onSubmit={createScopeProposal} className="space-y-3">
+          {!readOnly ? <form onSubmit={createScopeProposal} className="space-y-3">
             <label className="block text-xs text-white/70" htmlFor="scope-change-proposal">What new or changed work is being requested?</label>
             <textarea id="scope-change-proposal" rows={3} maxLength={3000} minLength={10} required value={proposal} onChange={(event) => setProposal(event.target.value)} placeholder="Describe the requested change in plain language..." className="w-full resize-y rounded-xl border border-white/15 bg-black/30 p-4 text-sm text-white outline-none placeholder:text-white/35 focus:border-amber-100/50" />
             <div className="flex justify-end"><button disabled={comparing || proposal.trim().length < 10} className="btn-luxury inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-[10px] font-semibold uppercase tracking-wider disabled:opacity-50">{comparing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}{comparing ? "Comparing with locked brief..." : "Compare change"}</button></div>
-          </form>
-          {changes.length === 0 ? <p className="rounded-xl border border-white/10 bg-black/15 p-4 text-xs text-white/50">No scope changes have been proposed.</p> : <div className="space-y-3">{changes.map((change) => <article key={change.id} className="rounded-xl border border-white/10 bg-black/20 p-4 sm:p-5"><div className="flex flex-wrap items-center justify-between gap-2"><div className="flex flex-wrap items-center gap-2"><span className={`rounded-full border px-3 py-1 text-[10px] font-semibold uppercase tracking-wider ${statusTone(change.classification)}`}>{change.classification.replaceAll("_", " ")}</span><span className="rounded-full border border-white/15 px-3 py-1 text-[10px] uppercase text-white/60">{change.review_status.replaceAll("_", " ")}</span></div><span className="text-[10px] text-white/45">{change.proposer_name} · {new Date(change.created_at).toLocaleString()}</span></div><p className="mt-3 whitespace-pre-wrap text-sm text-white/90">{change.proposal_text}</p><p className="mt-2 text-xs leading-relaxed text-white/65">{change.rationale}</p>{change.matched_scope_excerpt ? <blockquote className="mt-3 border-l-2 border-emerald-300/60 pl-3 text-xs italic text-emerald-100/80">“{change.matched_scope_excerpt}”</blockquote> : null}{change.impact_questions?.length ? <ul className="mt-3 list-disc space-y-1 pl-5 text-xs text-amber-100/75">{change.impact_questions.map((question, index) => <li key={index}>{question}</li>)}</ul> : null}{change.review_note ? <p className="mt-3 rounded-lg bg-white/5 p-3 text-xs text-white/70">Freelancer note: {change.review_note}</p> : null}{session?.role === "freelancer" && change.review_status === "pending" ? <div className="mt-4 flex flex-wrap justify-end gap-2"><button type="button" onClick={() => reviewScopeProposal(change.id, "declined")} disabled={reviewingId === change.id} className="rounded-full border border-red-300/25 px-4 py-2 text-[10px] uppercase text-red-200 disabled:opacity-50">Decline proposal</button><button type="button" onClick={() => reviewScopeProposal(change.id, "accepted")} disabled={reviewingId === change.id} className="rounded-full border border-emerald-300/25 bg-emerald-300/10 px-4 py-2 text-[10px] uppercase text-emerald-100 disabled:opacity-50">Accept proposal</button></div> : null}</article>)}</div>}
+          </form> : <p className="text-xs text-white/45">Read-only view: scope change proposals cannot be submitted here.</p>}
+          {changes.length === 0 ? <p className="rounded-xl border border-white/10 bg-black/15 p-4 text-xs text-white/50">No scope changes have been proposed.</p> : <div className="space-y-3">{changes.map((change) => <article key={change.id} className="rounded-xl border border-white/10 bg-black/20 p-4 sm:p-5"><div className="flex flex-wrap items-center justify-between gap-2"><div className="flex flex-wrap items-center gap-2"><span className={`rounded-full border px-3 py-1 text-[10px] font-semibold uppercase tracking-wider ${statusTone(change.classification)}`}>{change.classification.replaceAll("_", " ")}</span><span className="rounded-full border border-white/15 px-3 py-1 text-[10px] uppercase text-white/60">{change.review_status.replaceAll("_", " ")}</span></div><span className="text-[10px] text-white/45">{change.proposer_name} · {new Date(change.created_at).toLocaleString()}</span></div><p className="mt-3 whitespace-pre-wrap text-sm text-white/90">{change.proposal_text}</p><p className="mt-2 text-xs leading-relaxed text-white/65">{change.rationale}</p>{change.matched_scope_excerpt ? <blockquote className="mt-3 border-l-2 border-emerald-300/60 pl-3 text-xs italic text-emerald-100/80">“{change.matched_scope_excerpt}”</blockquote> : null}{change.impact_questions?.length ? <ul className="mt-3 list-disc space-y-1 pl-5 text-xs text-amber-100/75">{change.impact_questions.map((question, index) => <li key={index}>{question}</li>)}</ul> : null}{change.review_note ? <p className="mt-3 rounded-lg bg-white/5 p-3 text-xs text-white/70">Freelancer note: {change.review_note}</p> : null}{!readOnly && session?.role === "freelancer" && change.review_status === "pending" ? <div className="mt-4 flex flex-wrap justify-end gap-2"><button type="button" onClick={() => reviewScopeProposal(change.id, "declined")} disabled={reviewingId === change.id} className="rounded-full border border-red-300/25 px-4 py-2 text-[10px] uppercase text-red-200 disabled:opacity-50">Decline proposal</button><button type="button" onClick={() => reviewScopeProposal(change.id, "accepted")} disabled={reviewingId === change.id} className="rounded-full border border-emerald-300/25 bg-emerald-300/10 px-4 py-2 text-[10px] uppercase text-emerald-100 disabled:opacity-50">Accept proposal</button></div> : null}</article>)}</div>}
         </section>
       ) : null}
 

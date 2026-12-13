@@ -3,6 +3,9 @@ import type { UserRecord, UserRole } from "./types";
 
 const SESSION_STORAGE_KEY = "briefready_user_session";
 const SESSION_EVENT = "briefready-session-change";
+const subscribeHydration = () => () => {};
+const getBrowserHydration = () => true;
+const getServerHydration = () => false;
 
 let cachedRawSession: string | null | undefined = undefined;
 let cachedParsedSession: UserRecord | null = null;
@@ -38,6 +41,14 @@ export function useStoredSession(): UserRecord | null {
     subscribeSession,
     getStoredSession,
     () => null
+  );
+}
+
+export function useClientHydrated(): boolean {
+  return useSyncExternalStore(
+    subscribeHydration,
+    getBrowserHydration,
+    getServerHydration
   );
 }
 

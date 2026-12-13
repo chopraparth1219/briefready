@@ -25,9 +25,11 @@ interface GapDraftState {
 export function AssumptionLedger({
   brief,
   onUpdated,
+  readOnly = false,
 }: {
   brief: BriefRecord;
   onUpdated: (updated: BriefRecord) => void;
+  readOnly?: boolean;
 }) {
   const isLocked = brief.status === "locked";
   const orderedGaps = sortGapsForClient(brief.project_type, brief.gaps);
@@ -99,7 +101,7 @@ export function AssumptionLedger({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (isLocked) return;
+    if (isLocked || readOnly) return;
 
     const gapReplies = Object.entries(drafts)
       .filter(([, v]) => v.approveAssumption || v.answer.trim().length > 0)
@@ -154,7 +156,7 @@ export function AssumptionLedger({
   };
 
   const saveCurrentAnswerAndContinue = async () => {
-    if (!activeQuestion || isLocked) return;
+    if (!activeQuestion || isLocked || readOnly) return;
     const draft = drafts[activeQuestion.id] ?? { answer: "", approveAssumption: false };
     const reply = {
       gapId: activeQuestion.id,
@@ -191,6 +193,45 @@ export function AssumptionLedger({
       setSubmitting(false);
     }
   };
+
+  if (readOnly) {
+    return (
+      <div className="space-y-6" aria-label="Read-only client brief">
+        <section className="glass-panel rounded-2xl p-6">
+          <div className="flex items-center gap-2 text-[10px] uppercase tracking-[0.26em] text-[#d5dae0]">
+            <User className="h-3.5 w-3.5" /> Client Profile &amp; Notes
+          </div>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <div><span className="text-[10px] uppercase tracking-widest text-white/50">Client name</span><p className="mt-1 text-sm text-white/85">{brief.client_name || "Not provided"}</p></div>
+            <div><span className="text-[10px] uppercase tracking-widest text-white/50">Client email</span><p className="mt-1 text-sm text-white/85">{brief.client_email || "Not provided"}</p></div>
+            <div className="sm:col-span-2"><span className="text-[10px] uppercase tracking-widest text-white/50">Project notes</span><p className="mt-1 whitespace-pre-wrap text-sm text-white/85">{brief.client_notes || "No additional notes."}</p></div>
+          </div>
+        </section>
+        <section className="space-y-4">
+          <div><span className="text-[10px] uppercase tracking-[0.26em] text-[#9aa4af]">Client questions</span><h2 className="font-serif text-2xl text-white">Project scope</h2></div>
+          <div className="flex flex-wrap gap-2 text-[10px] uppercase tracking-wider">
+            <span className="rounded-full border border-emerald-400/30 bg-emerald-500/10 px-3 py-1 text-emerald-300">Green: {confirmedGaps.length} confirmed</span>
+            <span className="rounded-full border border-amber-400/30 bg-amber-500/10 px-3 py-1 text-amber-300">Yellow: {brief.gaps.filter((gap) => gap.status === "amber").length} needs clarity</span>
+            <span className="rounded-full border border-red-400/30 bg-red-500/10 px-3 py-1 text-red-300">Red: {brief.gaps.filter((gap) => gap.status === "red").length} missing</span>
+          </div>
+          <div className="grid gap-3 md:grid-cols-2">
+            {orderedGaps.map((gap) => {
+              const confirmed = gap.status === "confirmed";
+              const amber = gap.status === "amber";
+              return <article key={gap.id} className={`glass-card rounded-2xl border p-5 ${confirmed ? "border-emerald-400/30" : amber ? "border-amber-400/30" : "border-red-400/30"}`}>
+                <div className="flex items-center justify-between gap-2"><span className="text-[10px] uppercase tracking-widest text-white/50">{gap.category}</span><span className={`rounded-full border px-2.5 py-1 text-[10px] uppercase ${confirmed ? "border-emerald-400/30 text-emerald-300" : amber ? "border-amber-400/30 text-amber-300" : "border-red-400/30 text-red-300"}`}>{confirmed ? "Green · Confirmed" : amber ? "Yellow · Clarify" : "Red · Missing"}</span></div>
+                <h3 className="mt-2 font-serif text-lg text-white">{gap.label}</h3>
+                {gap.question_text ? <div className="mt-3 rounded-xl border border-white/10 bg-black/25 p-3"><span className="text-[10px] uppercase tracking-wider text-sky-200">Question</span><p className="mt-1 text-sm text-white/85">{gap.question_text}</p></div> : null}
+                {gap.assumption_text ? <p className="mt-3 text-xs leading-relaxed text-white/60"><strong className="text-[#9aa4af]">Suggested assumption: </strong>{gap.assumption_text}</p> : null}
+                {gap.client_answer || (confirmed && gap.quote) ? <blockquote className="mt-3 border-l-2 border-emerald-300/50 pl-3 text-xs italic text-emerald-100/80">“{gap.client_answer || gap.quote}”</blockquote> : null}
+                {!confirmed && !gap.question_text && gap.quote ? <blockquote className="mt-3 border-l-2 border-amber-300/40 pl-3 text-xs italic text-white/55">“{gap.quote}”</blockquote> : null}
+              </article>;
+            })}
+          </div>
+        </section>
+      </div>
+    );
+  }
 
   return (
     <form onSubmit={handleSubmit} className="space-y-8">

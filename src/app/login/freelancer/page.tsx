@@ -46,7 +46,8 @@ export default function FreelancerLoginPage() {
         specialty: mode === "signup" ? specialty : undefined,
         mode,
       });
-      router.push("/dashboard");
+      router.replace("/dashboard");
+      router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Authentication failed");
       setLoading(false);

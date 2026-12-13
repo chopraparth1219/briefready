@@ -12,7 +12,7 @@ import {
 import { Navbar } from "@/components/Navbar";
 import { AssumptionLedger } from "@/components/AssumptionLedger";
 import { RequestCollaboration } from "@/components/RequestCollaboration";
-import { useStoredSession } from "@/lib/auth";
+import { useClientHydrated, useStoredSession } from "@/lib/auth";
 import { formatSpecialtyLabel } from "@/lib/checklists";
 import type { BriefRecord } from "@/lib/types";
 
@@ -23,10 +23,12 @@ export default function ClientBriefWorkspacePage() {
 
   const [brief, setBrief] = useState<BriefRecord | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const sessionReady = useClientHydrated();
 
   useEffect(() => {
+    if (!sessionReady) return;
     if (!id) return;
-    if (session?.role !== "client") {
+    if (session?.role !== "client" && session?.role !== "freelancer") {
       return;
     }
     fetch(`/api/briefs/${id}`, { cache: "no-store" })
@@ -39,9 +41,9 @@ export default function ClientBriefWorkspacePage() {
       .catch((err) =>
         setError(err instanceof Error ? err.message : "Brief not found")
       );
-  }, [id, session?.id, session?.role]);
+  }, [id, session?.id, session?.role, sessionReady]);
 
-  if (session?.role === "client" && !brief && !error) {
+  if (!sessionReady || ((session?.role === "client" || session?.role === "freelancer") && !brief && !error)) {
     return (
       <div className="min-h-screen flex flex-col bg-[#08090c] text-[#f2f4f7]">
         <Navbar />
@@ -59,12 +61,12 @@ export default function ClientBriefWorkspacePage() {
         <Navbar />
         <div className="mx-auto max-w-xl px-6 py-24 text-center">
           <h1 className="font-serif text-3xl">Brief Not Found</h1>
-          <p className="mt-2 text-sm text-[#f2f4f7]/65">{!session || session.role !== "client" ? "Sign in to the client account that owns this request." : error}</p>
+          <p className="mt-2 text-sm text-[#f2f4f7]/65">{!session ? "Sign in to the client account that owns this request." : error}</p>
           <Link
-            href={"/login/client?redirect=" + encodeURIComponent("/client/brief/" + id)}
+            href={session?.role === "freelancer" ? "/dashboard" : "/login/client?redirect=" + encodeURIComponent("/client/brief/" + id)}
             className="btn-luxury-outline mt-6 inline-flex items-center gap-2 rounded-full px-6 py-2.5 text-xs uppercase tracking-widest"
           >
-            Return to Client Login
+            {session?.role === "freelancer" ? "Back to Freelancer Dashboard" : "Return to Client Login"}
           </Link>
         </div>
       </div>
@@ -86,14 +88,16 @@ export default function ClientBriefWorkspacePage() {
             <div>
               <span className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-[0.26em] text-[#d5dae0]">
                 <Sparkles className="h-3.5 w-3.5" />
-                Client Approval Workspace •{" "}
+                {session?.role === "freelancer" ? "Client View · Read Only" : "Client Approval Workspace"} •{" "}
                 {formatSpecialtyLabel(brief.specialty, brief.project_type)}
               </span>
               <h1 className="mt-2 font-serif text-3xl font-medium text-[#f2f4f7] sm:text-4xl">
                 {brief.title}
               </h1>
               <p className="mt-2 max-w-2xl text-sm text-[#f2f4f7]/65">
-                Your answers, messages, and approved assumptions stay with this request and are shared with its freelancer.
+                {session?.role === "freelancer"
+                  ? "This is the client’s view of the brief. You can review the questions and answers here; editing is disabled."
+                  : "Your answers, messages, and approved assumptions stay with this request and are shared with its freelancer."}
               </p>
             </div>
 
@@ -125,10 +129,10 @@ export default function ClientBriefWorkspacePage() {
           </div>
         </div>
 
-        <RequestCollaboration brief={brief} onBriefUpdated={setBrief} />
+        <RequestCollaboration brief={brief} onBriefUpdated={setBrief} readOnly={session?.role === "freelancer"} />
 
         {/* Interactive Assumption Ledger */}
-        <AssumptionLedger brief={brief} onUpdated={setBrief} />
+        <AssumptionLedger brief={brief} onUpdated={setBrief} readOnly={session?.role === "freelancer"} />
       </main>
     </div>
   );

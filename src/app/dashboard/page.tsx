@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Plus,
   ExternalLink,
@@ -17,12 +18,14 @@ import {
 } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { GlassPasteBox } from "@/components/GlassPasteBox";
-import { saveStoredSession, useStoredSession } from "@/lib/auth";
+import { saveStoredSession, useClientHydrated, useStoredSession } from "@/lib/auth";
 import { formatSpecialtyLabel } from "@/lib/checklists";
 import type { BriefRecord } from "@/lib/types";
 
 export default function DashboardPage() {
+  const router = useRouter();
   const session = useStoredSession();
+  const sessionReady = useClientHydrated();
   const activeSpecialty =
     session?.role === "freelancer"
       ? formatSpecialtyLabel(session.specialty, session.niche ?? undefined)
@@ -55,6 +58,13 @@ export default function DashboardPage() {
   }, []);
 
   useEffect(() => {
+    if (!sessionReady) return;
+    if (session?.role === "client") {
+      router.replace("/client/dashboard");
+      return;
+    }
+    if (!session) return;
+
     void Promise.resolve().then(loadBriefs);
 
     // Real-time SSE sync so any client data change immediately updates the dashboard
@@ -86,7 +96,7 @@ export default function DashboardPage() {
       window.removeEventListener("focus", onFocus);
       clearInterval(timer);
     };
-  }, [loadBriefs]);
+  }, [loadBriefs, router, session, sessionReady]);
 
   const handleSaveSpecialty = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -130,6 +140,21 @@ export default function DashboardPage() {
     };
     return labels[status];
   };
+
+  if (sessionReady && !session) {
+    return (
+      <div className="min-h-screen flex flex-col bg-[#08090c] text-[#f2f4f7]">
+        <Navbar />
+        <main className="mx-auto flex w-full max-w-xl flex-1 items-center px-6 py-16">
+          <section className="glass-panel w-full rounded-3xl p-8 text-center">
+            <h1 className="font-serif text-3xl text-white">Freelancer sign-in required</h1>
+            <p className="mt-2 text-sm text-white/60">Sign in to open your dashboard and assigned client briefs.</p>
+            <Link href="/login/freelancer" className="btn-luxury-outline mt-6 inline-flex rounded-full px-5 py-2.5 text-xs uppercase tracking-widest">Freelancer sign in</Link>
+          </section>
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex flex-col bg-[#08090c] text-[#f2f4f7]">
