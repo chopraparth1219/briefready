@@ -1,7 +1,7 @@
 [
   {
     "id": "project_goal",
-    "label": "What the Website Should Do",
+    "label": "What You Want to Build",
     "category": "Your Idea",
     "guessCostHours": 14,
     "clientPriority": 10,
