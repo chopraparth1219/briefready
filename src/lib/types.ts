@@ -19,6 +19,7 @@ export interface ChecklistItem {
   label: string;
   category: string;
   guessCostHours: number;
+  clientPriority?: number;
   aliases: string[];
   fallbackAssumption: string;
 }

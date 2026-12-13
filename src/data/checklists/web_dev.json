@@ -1,9 +1,55 @@
 [
   {
-    "id": "pages",
-    "label": "Pages & Information Architecture",
-    "category": "Scope",
+    "id": "project_goal",
+    "label": "What the Website Should Do",
+    "category": "Your Idea",
     "guessCostHours": 14,
+    "clientPriority": 10,
+    "aliases": ["website purpose", "site purpose", "purpose of the website", "website goal", "main goal", "main purpose", "what the website should do", "what this site should do", "help visitors", "inform visitors"],
+    "fallbackAssumption": "a clear first version focused on one main purpose, with the freelancer helping refine the details"
+  },
+  {
+    "id": "target_users",
+    "label": "Who the Website Is For",
+    "category": "Your Audience",
+    "guessCostHours": 12,
+    "clientPriority": 20,
+    "aliases": ["target audience", "intended audience", "who the website is for", "who will use the website", "existing customers", "new customers", "small businesses", "local families", "students", "patients", "members of the club"],
+    "fallbackAssumption": "the website is for the main customers or audience described in the project request"
+  },
+  {
+    "id": "core_features",
+    "label": "What Visitors Should Be Able to Do",
+    "category": "What It Does",
+    "guessCostHours": 16,
+    "clientPriority": 30,
+    "aliases": ["core features", "main features", "key features", "visitors can", "users can", "book appointments", "make a booking", "browse products", "buy products", "contact us", "submit a form", "create an account", "sign up", "search for", "track orders"],
+    "fallbackAssumption": "the first version will focus on the main action a visitor needs to take, with extra features added only if requested"
+  },
+  {
+    "id": "accounts",
+    "label": "Accounts and Sign-In",
+    "category": "Who Can Use It",
+    "guessCostHours": 12,
+    "clientPriority": 40,
+    "aliases": ["sign in", "sign-in", "log in", "login", "user accounts", "member accounts", "create an account", "account dashboard", "private account", "members area", "member area"],
+    "fallbackAssumption": "visitors can use the main website without creating an account"
+  },
+  {
+    "id": "design_style",
+    "label": "Look and Feel",
+    "category": "Design Preferences",
+    "guessCostHours": 10,
+    "clientPriority": 50,
+    "aliases": ["look and feel", "visual style", "design style", "website style", "site style", "color palette", "brand colors", "minimal design", "playful design", "editorial design", "luxury aesthetic", "inspiration websites", "reference websites"],
+    "fallbackAssumption": "a clean, easy-to-use design that suits the client's business, with the freelancer recommending a visual direction"
+  },
+  {
+    "id": "pages",
+    "label": "Pages and Sections",
+    "category": "Website Content",
+    "guessCostHours": 14,
+    "clientPriority": 60,
     "aliases": [
       "pages",
       "page",
@@ -21,9 +67,10 @@
   },
   {
     "id": "payments",
-    "label": "Payments & Checkout Integration",
-    "category": "Commerce",
+    "label": "Whether Visitors Need to Pay Online",
+    "category": "What It Does",
     "guessCostHours": 12,
+    "clientPriority": 70,
     "aliases": [
       "payment",
       "payments",
@@ -41,9 +88,10 @@
   },
   {
     "id": "timeline",
-    "label": "Launch Timeline & Milestones",
-    "category": "Schedule",
+    "label": "When You Would Like It Ready",
+    "category": "Timing",
     "guessCostHours": 10,
+    "clientPriority": 90,
     "aliases": [
       "timeline",
       "deadline",
@@ -63,9 +111,10 @@
   },
   {
     "id": "budget",
-    "label": "Approved Budget Envelope",
-    "category": "Commercials",
+    "label": "Spending Range",
+    "category": "Project Planning",
     "guessCostHours": 9,
+    "clientPriority": 100,
     "aliases": [
       "budget",
       "price",
@@ -84,9 +133,10 @@
   },
   {
     "id": "hosting",
-    "label": "Hosting & Deployment Environment",
-    "category": "Infrastructure",
+    "label": "Existing Website or Service",
+    "category": "Things You Already Use",
     "guessCostHours": 6,
+    "clientPriority": 120,
     "aliases": [
       "hosting",
       "host",
@@ -105,9 +155,10 @@
   },
   {
     "id": "photos",
-    "label": "Photography & Visual Media Assets",
-    "category": "Content",
+    "label": "Logo, Photos, and Written Content",
+    "category": "Things You Already Have",
     "guessCostHours": 6,
+    "clientPriority": 80,
     "aliases": [
       "photos",
       "photo",
@@ -124,9 +175,10 @@
   },
   {
     "id": "seo",
-    "label": "Technical SEO & Analytics Setup",
-    "category": "Growth",
+    "label": "Helping People Find the Website",
+    "category": "Optional Extras",
     "guessCostHours": 5,
+    "clientPriority": 110,
     "aliases": [
       "seo",
       "search engine",
@@ -143,9 +195,10 @@
   },
   {
     "id": "domain",
-    "label": "Custom Domain & DNS Access",
-    "category": "Infrastructure",
+    "label": "Website Address",
+    "category": "Things You Already Have",
     "guessCostHours": 3,
+    "clientPriority": 130,
     "aliases": [
       "domain",
       "dns",

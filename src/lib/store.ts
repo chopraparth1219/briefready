@@ -3,7 +3,7 @@ import path from "path";
 import crypto from "crypto";
 import { getSupabaseServerClient } from "./supabase/server";
 import { runAnalysisPipeline } from "./mergeReply";
-import { inferChecklistTemplate } from "./checklists";
+import { inferChecklistTemplate, sortGapsForClient } from "./checklists";
 import { hashPassword, sanitizeUser } from "./server-auth";
 import type {
   BriefRecord,
@@ -745,9 +745,7 @@ export async function listBriefs(freelancerId?: string): Promise<BriefRecord[]> 
           client_changes: b.client_changes ?? [],
           verified_quotes: (b.verified_quotes ?? []) as VerifiedQuoteItem[],
           llm_mode: (b.llm_mode ?? "mock") as "deepseek" | "mock",
-          gaps: (gapsByBrief.get(b.id) ?? []).sort(
-            (a, b2) => b2.guess_cost_hours - a.guess_cost_hours
-          ),
+          gaps: sortGapsForClient(b.project_type as Niche, gapsByBrief.get(b.id) ?? []),
     }));
   }
 
@@ -776,8 +774,7 @@ export async function getBriefById(id: string): Promise<BriefRecord | null> {
     const { data: gaps, error: gapsError } = await supabase
       .from("gaps")
       .select("*")
-      .eq("brief_id", id)
-      .order("guess_cost_hours", { ascending: false });
+      .eq("brief_id", id);
     if (gapsError) throw new Error(`Could not load brief questions: ${gapsError.message}`);
 
     return {
@@ -799,7 +796,7 @@ export async function getBriefById(id: string): Promise<BriefRecord | null> {
           client_changes: brief.client_changes ?? [],
           verified_quotes: (brief.verified_quotes ?? []) as VerifiedQuoteItem[],
           llm_mode: (brief.llm_mode ?? "mock") as "deepseek" | "mock",
-          gaps: (gaps ?? []) as GapItem[],
+          gaps: sortGapsForClient(brief.project_type as Niche, (gaps ?? []) as GapItem[]),
     };
   }
 
@@ -829,7 +826,10 @@ export async function listClientRequests(clientId: string): Promise<BriefRecord[
       list.push(gap);
       gapsByBrief.set(gap.brief_id, list);
     }
-    return rows.map((row) => mapBriefRow(row, gapsByBrief.get(row.id) ?? []));
+    return rows.map((row) => mapBriefRow(
+      row,
+      sortGapsForClient(row.project_type as Niche, gapsByBrief.get(row.id) ?? [])
+    ));
   }
 
   return loadLocalDb().briefs

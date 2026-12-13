@@ -179,7 +179,7 @@ export async function extractQuotes(sourceText: string): Promise<ExtractResult> 
           {
             role: "system",
             content:
-              'You are a strict verbatim quote extractor. Extract ONLY exact substrings that literally appear in the user message, paired with a short topic label (e.g. "pages", "payments", "budget", "timeline", "file_formats", "logo", "tone_of_voice", "word_count"). Never paraphrase, infer, or invent text. If a statement is vague or non-committal, set clarity to "vague"; otherwise set clarity to "confirmed". Return strict JSON: {"items":[{"quote":"exact substring","topic":"...","clarity":"confirmed"|"vague"}]}.',
+              'You are a strict verbatim quote extractor. Extract ONLY exact substrings that literally appear in the client message, paired with a short topic label. For website requests, recognize topics such as "project_goal", "target_users", "core_features", "accounts", "design_style", and "pages", as well as "payments", "budget", "timeline", "hosting", and "domain". A statement like "I need a website" is not enough to confirm its purpose, audience, features, or design. Do not infer that a feature exists just because it is common. Never paraphrase or invent text. If a statement is vague or non-committal, set clarity to "vague"; otherwise set clarity to "confirmed". Return strict JSON: {"items":[{"quote":"exact substring","topic":"...","clarity":"confirmed"|"vague"}]}.',
           },
           {
             role: "user",

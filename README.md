@@ -6,7 +6,7 @@ BriefReady turns a client request into an evidence-based project brief. It highl
 
 1. A client or freelancer creates an account and signs in to the matching portal.
 2. The client saves a request draft and submits it. The freelancer can also analyze a request they received outside the client portal.
-3. BriefReady extracts exact phrases from the request, audits the relevant specialty checklist, and generates a prioritized question plus a suggested assumption for each open item.
+3. For website requests, BriefReady first clarifies the site's purpose, intended audience, what visitors should be able to do, sign-in needs, and visual style. It then asks about pages and materials before lower-priority delivery details. Every question and assumption is written for the client's request in everyday language.
 4. The client answers or explicitly approves an assumption. The brief is re-analyzed and the next question is generated from the latest request and answers.
 5. The assigned freelancer can accept, decline, request information, start work, and mark work complete. Both participants can use the request's private in-app chat.
 6. After the freelancer accepts and all questions are resolved or assumptions approved, the freelancer can lock a version and download its PDF. Later scope proposals are compared to that locked snapshot and require a freelancer decision.

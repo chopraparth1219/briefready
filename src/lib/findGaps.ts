@@ -1,4 +1,4 @@
-import { getChecklistForNiche } from "./checklists";
+import { getChecklistForNiche, sortGapsForClient } from "./checklists";
 import type {
   ChecklistItem,
   GapItem,
@@ -28,6 +28,7 @@ function findMatchingQuote(
   quotes: VerifiedQuoteItem[]
 ): VerifiedQuoteItem | undefined {
   const candidates = [
+    checklistItem.id,
     checklistItem.id.replace(/_/g, " "),
     checklistItem.label,
     ...checklistItem.aliases,
@@ -128,6 +129,6 @@ export function findGaps(
     };
   });
 
-  // Sort strictly by guess_cost_hours descending
-  return gaps.sort((a, b) => b.guess_cost_hours - a.guess_cost_hours);
+  // Ask about the product and its users before delivery logistics.
+  return sortGapsForClient(niche, gaps);
 }

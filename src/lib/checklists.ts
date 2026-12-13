@@ -1,7 +1,7 @@
 import webDevChecklist from "@/data/checklists/web_dev.json";
 import designChecklist from "@/data/checklists/design.json";
 import copywritingChecklist from "@/data/checklists/copywriting.json";
-import type { ChecklistItem, Niche } from "./types";
+import type { ChecklistItem, GapItem, Niche } from "./types";
 
 const CHECKLIST_MAP: Record<Niche, ChecklistItem[]> = {
   web_dev: webDevChecklist as ChecklistItem[],
@@ -17,6 +17,22 @@ export const NICHE_LABELS: Record<Niche, string> = {
 
 export function getChecklistForNiche(niche: Niche): ChecklistItem[] {
   return CHECKLIST_MAP[niche] ?? CHECKLIST_MAP.web_dev;
+}
+
+export function getClientQuestionPriority(niche: Niche, itemId: string): number {
+  const item = getChecklistForNiche(niche).find((candidate) => candidate.id === itemId);
+  return item?.clientPriority ?? 100;
+}
+
+export function sortGapsForClient(
+  niche: Niche,
+  gaps: GapItem[]
+): GapItem[] {
+  return [...gaps].sort((a, b) =>
+    getClientQuestionPriority(niche, a.checklist_item_id) -
+      getClientQuestionPriority(niche, b.checklist_item_id) ||
+    b.guess_cost_hours - a.guess_cost_hours
+  );
 }
 
 export function isValidNiche(value: unknown): value is Niche {

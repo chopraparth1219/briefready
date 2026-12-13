@@ -15,6 +15,7 @@ import {
   ArrowRight,
 } from "lucide-react";
 import type { BriefRecord, GapItem } from "@/lib/types";
+import { sortGapsForClient } from "@/lib/checklists";
 
 interface GapDraftState {
   answer: string;
@@ -29,8 +30,9 @@ export function AssumptionLedger({
   onUpdated: (updated: BriefRecord) => void;
 }) {
   const isLocked = brief.status === "locked";
-  const openGaps = brief.gaps.filter((g) => g.status !== "confirmed");
-  const confirmedGaps = brief.gaps.filter((g) => g.status === "confirmed");
+  const orderedGaps = sortGapsForClient(brief.project_type, brief.gaps);
+  const openGaps = orderedGaps.filter((g) => g.status !== "confirmed");
+  const confirmedGaps = orderedGaps.filter((g) => g.status === "confirmed");
 
   const [clientName, setClientName] = useState(brief.client_name ?? "");
   const [clientEmail, setClientEmail] = useState(brief.client_email ?? "");
@@ -269,14 +271,14 @@ export function AssumptionLedger({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <span className="text-[10px] uppercase tracking-[0.26em] text-[#9aa4af]">
-              Action Required
+              Shape Your Website
             </span>
             <h2 className="font-serif text-2xl text-[#f2f4f7]">
-              Assumption Ledger ({openGaps.length} Open)
+              Project Questions ({openGaps.length} to go)
             </h2>
           </div>
           <p className="text-xs text-[#f2f4f7]/60">
-            Approve a default assumption in one click or provide your exact preference.
+            Start with what the website should do. If you are unsure, use our suggestion and the freelancer can refine it with you.
           </p>
         </div>
 
@@ -299,7 +301,7 @@ export function AssumptionLedger({
         ) : (
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/20 px-4 py-3">
-              <span className="text-xs text-white/70">Question {Math.min(activeQuestionIndex + 1, openGaps.length)} of {openGaps.length} - AI tailored to this request</span>
+              <span className="text-xs text-white/70">Question {Math.min(activeQuestionIndex + 1, openGaps.length)} of {openGaps.length} - tailored to your idea</span>
               <div className="flex gap-2">
                 <button type="button" disabled={activeQuestionIndex === 0} onClick={() => setActiveQuestionIndex((value) => Math.max(0, value - 1))} className="inline-flex items-center gap-1 rounded-full border border-white/15 px-3 py-1.5 text-[10px] uppercase text-white/70 disabled:opacity-40"><ArrowLeft className="h-3 w-3" /> Previous</button>
                 <button type="button" disabled={activeQuestionIndex >= openGaps.length - 1} onClick={() => setActiveQuestionIndex((value) => Math.min(openGaps.length - 1, value + 1))} className="inline-flex items-center gap-1 rounded-full border border-white/15 px-3 py-1.5 text-[10px] uppercase text-white/70 disabled:opacity-40">Skip for now <ArrowRight className="h-3 w-3" /></button>
@@ -326,7 +328,7 @@ export function AssumptionLedger({
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <span className="text-[10px] uppercase tracking-[0.25em] text-[#d5dae0]">
-                        {gap.category} • {gap.guess_cost_hours}h scope impact
+                      {gap.category}
                       </span>
                       <h3 className="mt-1 font-serif text-xl text-[#f2f4f7]">
                         {gap.label}
@@ -355,7 +357,7 @@ export function AssumptionLedger({
                     <p className="mt-2 text-sm leading-relaxed text-[#f2f4f7]/90">
                       {gap.question_text}
                     </p>
-                    <p className="mt-2 text-xs text-white/55">{isAmber && gap.quote ? "Why this is asked: your message says “" + gap.quote + "”, which may mean different things." : "Why this is asked: this detail was not found in the original request."}</p>
+                    <p className="mt-2 text-xs text-white/55">{isAmber && gap.quote ? "Why we're asking: you mentioned “" + gap.quote + "”, and we'd like to understand what you mean." : "Why we're asking: we need this detail to agree on what the website should include."}</p>
                     </div>
                   ) : null}
 
@@ -381,7 +383,7 @@ export function AssumptionLedger({
                           <Check className="h-3.5 w-3.5" />
                           {draft.approveAssumption
                             ? "Assumption Approved"
-                            : "Approve Assumption"}
+                            : "Use This Suggestion"}
                         </button>
                       ) : null}
                     </div>
@@ -393,7 +395,7 @@ export function AssumptionLedger({
                         type="text"
                         value={draft.answer}
                         onChange={(e) => setAnswer(gap, e.target.value)}
-                        placeholder="Or write your exact specification here..."
+                        placeholder="Or tell us what you want in your own words..."
                         className="w-full rounded-xl border border-white/15 bg-black/35 px-4 py-2.5 text-sm text-[#f2f4f7] placeholder-[#f2f4f7]/35 outline-none focus:border-[#d5dae0]"
                       />
                     </div>
