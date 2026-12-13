@@ -24,11 +24,14 @@ export default function FreelancerLoginPage() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [resending, setResending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [verificationMessage, setVerificationMessage] = useState<string | null>(null);
 
   const handleModeSwitch = (nextMode: "signin" | "signup") => {
     setMode(nextMode);
     setError(null);
+    setVerificationMessage(null);
     if (nextMode === "signup") setPassword("");
   };
 
@@ -38,7 +41,7 @@ export default function FreelancerLoginPage() {
     setError(null);
 
     try {
-      await authenticateUser({
+      const result = await authenticateUser({
         email,
         password,
         name: mode === "signup" ? name : undefined,
@@ -46,11 +49,37 @@ export default function FreelancerLoginPage() {
         specialty: mode === "signup" ? specialty : undefined,
         mode,
       });
+      if (result.verificationRequired) {
+        setMode("signin");
+        setVerificationMessage(`We sent a verification link to ${result.email}. Open it before signing in.`);
+        setLoading(false);
+        return;
+      }
       router.replace("/dashboard");
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Authentication failed");
       setLoading(false);
+    }
+  };
+
+  const resendVerification = async () => {
+    setResending(true);
+    setError(null);
+    setVerificationMessage(null);
+    try {
+      const response = await fetch("/api/auth/verification/resend", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, role: "freelancer" }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not send the email. Try again shortly.");
+      setVerificationMessage(data.message);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not send the email. Try again shortly.");
+    } finally {
+      setResending(false);
     }
   };
 
@@ -202,6 +231,11 @@ export default function FreelancerLoginPage() {
               )}
             </button>
           </form>
+
+          {verificationMessage ? <p role="status" className="mt-4 rounded-xl border border-emerald-300/25 bg-emerald-300/10 p-3 text-xs leading-relaxed text-emerald-100">{verificationMessage}</p> : null}
+          <button type="button" onClick={resendVerification} disabled={resending || !email.trim()} className="mt-4 w-full text-center text-xs text-[#9aa4af] underline-offset-4 hover:text-white hover:underline disabled:opacity-50">
+            {resending ? "Sending verification email…" : "Resend verification email"}
+          </button>
 
           {mode === "signin" ? (
             <div className="mt-5 rounded-xl border border-white/10 bg-black/30 p-3.5 text-[11px] text-[#f2f4f7]/60">

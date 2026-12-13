@@ -93,7 +93,7 @@ export async function authenticateUser(params: {
   role: UserRole;
   specialty?: string | null;
   mode: "signin" | "signup";
-}): Promise<{ user: UserRecord }> {
+}): Promise<{ user?: UserRecord; verificationRequired?: boolean; email?: string }> {
   const endpoint =
     params.mode === "signup" ? "/api/auth/signup" : "/api/auth/signin";
 
@@ -114,6 +114,11 @@ export async function authenticateUser(params: {
     throw new Error(data.error || "Authentication failed.");
   }
 
+  if (params.mode === "signup" && data.verificationRequired) {
+    return { verificationRequired: true, email: data.email as string };
+  }
+
+  if (!data.user) throw new Error("Sign-in did not return an account.");
   const user = data.user as UserRecord;
   saveStoredSession(user);
   return { user };

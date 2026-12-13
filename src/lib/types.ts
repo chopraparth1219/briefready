@@ -153,6 +153,9 @@ export interface UserRecord {
 
 export interface StoredUserRecord extends UserRecord {
   passwordHash: string;
+  email_verified_at: string | null;
+  email_verification_token_hash?: string | null;
+  email_verification_expires_at?: string | null;
 }
 
 export interface SpecialtySummary {

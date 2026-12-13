@@ -59,6 +59,16 @@ export async function POST(request: Request) {
       );
     }
 
+    if (!storedUser.email_verified_at) {
+      return NextResponse.json(
+        {
+          error: "Please verify your email before signing in. Open the link we emailed you or use Resend verification email below.",
+          code: "EMAIL_NOT_VERIFIED",
+        },
+        { status: 403 }
+      );
+    }
+
     const user = sanitizeUser(storedUser);
     const token = signSessionToken({
       userId: user.id,

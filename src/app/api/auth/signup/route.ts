@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createUserRecord } from "@/lib/store";
-import { assertAuthConfigured, SESSION_COOKIE_NAME, signSessionToken } from "@/lib/server-auth";
+import { assertAuthConfigured } from "@/lib/server-auth";
+import { sendVerificationEmail } from "@/lib/email-verification";
 
 const SignupSchema = z.object({
   email: z.string().trim().email("Please enter a valid email address."),
@@ -47,25 +48,24 @@ export async function POST(request: Request) {
           : null,
     });
 
-    const token = signSessionToken({
+    await sendVerificationEmail({
       userId: user.id,
-      role: user.role,
       email: user.email,
+      name: user.name,
+      role: user.role,
+      appUrl: process.env.NEXT_PUBLIC_APP_URL?.trim() || new URL(request.url).origin,
     });
-
-    const response = NextResponse.json({ user }, { status: 201 });
-    response.cookies.set(SESSION_COOKIE_NAME, token, {
-      httpOnly: true,
-      sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
-      path: "/",
-      maxAge: 60 * 60 * 24 * 7,
-    });
-    return response;
+    return NextResponse.json(
+      { verificationRequired: true, email: user.email },
+      { status: 201 }
+    );
   } catch (err) {
     const message =
       err instanceof Error ? err.message : "Could not create account.";
-    const status = message.includes("already exists") ? 409 : 500;
-    return NextResponse.json({ error: message }, { status });
+    const status = message.includes("already exists") ? 409 : 503;
+    return NextResponse.json(
+      { error: message, code: "SIGNUP_OR_EMAIL_DELIVERY_FAILED" },
+      { status }
+    );
   }
 }
