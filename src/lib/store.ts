@@ -7,6 +7,7 @@ import { inferChecklistTemplate } from "./checklists";
 import { hashPassword, sanitizeUser } from "./server-auth";
 import type {
   BriefRecord,
+  BriefMessage,
   BriefStatus,
   BriefVersion,
   GapItem,
@@ -16,12 +17,16 @@ import type {
   UserRecord,
   UserRole,
   VerifiedQuoteItem,
+  ScopeChangeRequest,
+  ScopeReviewStatus,
 } from "./types";
 
 interface LocalDatabase {
   users: StoredUserRecord[];
   briefs: BriefRecord[];
   versions: BriefVersion[];
+  messages: BriefMessage[];
+  scopeChanges: ScopeChangeRequest[];
 }
 
 export interface BriefChangeNotification {
@@ -449,6 +454,9 @@ function loadLocalDb(): LocalDatabase {
       const raw = fs.readFileSync(LOCAL_DB_PATH, "utf-8");
       const parsed = JSON.parse(raw) as LocalDatabase;
       if (parsed && Array.isArray(parsed.briefs) && Array.isArray(parsed.users)) {
+        parsed.versions ??= [];
+        parsed.messages ??= [];
+        parsed.scopeChanges ??= [];
         // Ensure seeded users have passwordHash & specialty
         const seededUsers = createSeedUsers();
         for (const su of seededUsers) {
@@ -492,6 +500,8 @@ function loadLocalDb(): LocalDatabase {
     users: createSeedUsers(),
     briefs: createSeedBriefs(),
     versions: [],
+    messages: [],
+    scopeChanges: [],
   };
 
   globalThis.__briefreadyStore = seeded;
@@ -944,9 +954,10 @@ export async function submitClientRequestDraft(
   clientId: string
 ): Promise<BriefRecord> {
   const draft = await getBriefById(briefId);
-  if (!draft || draft.client_id !== clientId || draft.status !== "draft") {
+  if (!draft || draft.client_id !== clientId) {
     throw new Error("Saved request not found.");
   }
+  if (draft.status !== "draft") return draft;
   if (draft.source_text.trim().length < 10) {
     throw new Error("Add at least 10 characters describing your project before submitting.");
   }
@@ -1229,6 +1240,258 @@ export async function updateBriefRecord(
   return next;
 }
 
+const allowedWorkflowTransitions: Record<BriefStatus, BriefStatus[]> = {
+  draft: [],
+  pending_client: ["accepted", "declined", "needs_info"],
+  needs_info: ["accepted", "declined"],
+  accepted: ["in_progress", "needs_info"],
+  declined: [],
+  in_progress: ["needs_info", "completed"],
+  completed: [],
+  locked: [],
+};
+
+export async function updateBriefWorkflowStatus(
+  brief: BriefRecord,
+  status: BriefStatus,
+  actorName: string
+): Promise<BriefRecord> {
+  if (brief.status === status) return brief;
+  if (!allowedWorkflowTransitions[brief.status]?.includes(status)) {
+    throw new Error("That request status change is not allowed.");
+  }
+  const now = new Date().toISOString();
+  const next: BriefRecord = {
+    ...brief,
+    status,
+    updated_at: now,
+    client_changes: [
+      {
+        id: "chg-status-" + crypto.randomUUID(),
+        timestamp: now,
+        actor_name: actorName,
+        summary: "Request status changed to " + status.replaceAll("_", " "),
+        changed_fields: ["Request status"],
+      },
+      ...(brief.client_changes ?? []),
+    ],
+  };
+  const supabase = getSupabaseServerClient();
+  if (supabase) {
+    const { error } = await supabase.from("briefs").update({
+      status: next.status,
+      client_changes: next.client_changes,
+      updated_at: now,
+    }).eq("id", brief.id).eq("freelancer_id", brief.freelancer_id);
+    if (error) throw new Error("Could not update request status: " + error.message);
+  } else {
+    const db = loadLocalDb();
+    const index = db.briefs.findIndex((item) => item.id === brief.id);
+    if (index < 0) throw new Error("Request not found.");
+    db.briefs[index] = next;
+    persistLocalDb(db);
+  }
+  emitBriefEvent({
+    type: "brief_updated",
+    briefId: next.id,
+    title: next.title,
+    timestamp: now,
+    summary: "Request status changed to " + status.replaceAll("_", " "),
+  });
+  return next;
+}
+
+export async function listBriefMessages(briefId: string): Promise<BriefMessage[]> {
+  const supabase = getSupabaseServerClient();
+  if (supabase) {
+    const { data, error } = await supabase
+      .from("brief_messages")
+      .select("*")
+      .eq("brief_id", briefId)
+      .order("created_at", { ascending: true })
+      .limit(500);
+    if (error) throw new Error("Could not load project messages: " + error.message);
+    return (data ?? []) as BriefMessage[];
+  }
+  return loadLocalDb().messages
+    .filter((message) => message.brief_id === briefId)
+    .sort((a, b) => a.created_at.localeCompare(b.created_at));
+}
+
+export async function createBriefMessage(input: {
+  briefId: string;
+  senderId: string;
+  senderName: string;
+  senderRole: "client" | "freelancer";
+  clientMessageId: string;
+  body: string;
+}): Promise<BriefMessage> {
+  const now = new Date().toISOString();
+  const message: BriefMessage = {
+    id: crypto.randomUUID(),
+    brief_id: input.briefId,
+    sender_id: input.senderId,
+    sender_name: input.senderName,
+    sender_role: input.senderRole,
+    client_message_id: input.clientMessageId,
+    body: input.body.trim(),
+    created_at: now,
+  };
+  const supabase = getSupabaseServerClient();
+  if (supabase) {
+    const { data: previous, error: lookupError } = await supabase
+      .from("brief_messages")
+      .select("*")
+      .eq("brief_id", input.briefId)
+      .eq("sender_id", input.senderId)
+      .eq("client_message_id", input.clientMessageId)
+      .maybeSingle();
+    if (lookupError) throw new Error("Could not check message delivery: " + lookupError.message);
+    if (previous) return previous as BriefMessage;
+    const { data, error } = await supabase
+      .from("brief_messages")
+      .insert(message)
+      .select("*")
+      .single();
+    if (error?.code === "23505") {
+      const { data: delivered } = await supabase
+        .from("brief_messages")
+        .select("*")
+        .eq("brief_id", input.briefId)
+        .eq("sender_id", input.senderId)
+        .eq("client_message_id", input.clientMessageId)
+        .maybeSingle();
+      if (delivered) return delivered as BriefMessage;
+    }
+    if (error) throw new Error("Could not send message: " + error.message);
+    return data as BriefMessage;
+  }
+  const db = loadLocalDb();
+  const previous = db.messages.find((item) =>
+    item.brief_id === input.briefId &&
+    item.sender_id === input.senderId &&
+    item.client_message_id === input.clientMessageId
+  );
+  if (previous) return previous;
+  db.messages.push(message);
+  persistLocalDb(db);
+  return message;
+}
+
+export async function listScopeChanges(briefId: string): Promise<ScopeChangeRequest[]> {
+  const supabase = getSupabaseServerClient();
+  if (supabase) {
+    const { data, error } = await supabase
+      .from("scope_change_requests")
+      .select("*")
+      .eq("brief_id", briefId)
+      .order("created_at", { ascending: false });
+    if (error) throw new Error("Could not load proposed scope changes: " + error.message);
+    return (data ?? []) as ScopeChangeRequest[];
+  }
+  return loadLocalDb().scopeChanges
+    .filter((item) => item.brief_id === briefId)
+    .sort((a, b) => b.created_at.localeCompare(a.created_at));
+}
+
+export async function createScopeChange(input: Omit<ScopeChangeRequest, "id" | "created_at" | "review_status" | "review_note" | "reviewed_at">): Promise<ScopeChangeRequest> {
+  const scopeChange: ScopeChangeRequest = {
+    ...input,
+    id: crypto.randomUUID(),
+    review_status: "pending",
+    review_note: null,
+    created_at: new Date().toISOString(),
+    reviewed_at: null,
+  };
+  const supabase = getSupabaseServerClient();
+  if (supabase) {
+    const { data: previous, error: lookupError } = await supabase
+      .from("scope_change_requests")
+      .select("*")
+      .eq("brief_id", input.brief_id)
+      .eq("proposed_by", input.proposed_by)
+      .eq("submission_id", input.submission_id)
+      .maybeSingle();
+    if (lookupError) throw new Error("Could not check scope submission: " + lookupError.message);
+    if (previous) return previous as ScopeChangeRequest;
+    const { data, error } = await supabase
+      .from("scope_change_requests")
+      .insert(scopeChange)
+      .select("*")
+      .single();
+    if (error?.code === "23505") {
+      const { data: delivered } = await supabase
+        .from("scope_change_requests")
+        .select("*")
+        .eq("brief_id", input.brief_id)
+        .eq("proposed_by", input.proposed_by)
+        .eq("submission_id", input.submission_id)
+        .maybeSingle();
+      if (delivered) return delivered as ScopeChangeRequest;
+    }
+    if (error) throw new Error("Could not save scope review: " + error.message);
+    return data as ScopeChangeRequest;
+  }
+  const db = loadLocalDb();
+  const previous = db.scopeChanges.find((item) =>
+    item.brief_id === input.brief_id &&
+    item.proposed_by === input.proposed_by &&
+    item.submission_id === input.submission_id
+  );
+  if (previous) return previous;
+  db.scopeChanges.unshift(scopeChange);
+  persistLocalDb(db);
+  return scopeChange;
+}
+
+export async function reviewScopeChange(input: {
+  id: string;
+  briefId: string;
+  status: ScopeReviewStatus;
+  note: string | null;
+}): Promise<ScopeChangeRequest | null> {
+  const now = new Date().toISOString();
+  const supabase = getSupabaseServerClient();
+  if (supabase) {
+    const { data: existing, error: lookupError } = await supabase
+      .from("scope_change_requests")
+      .select("*")
+      .eq("id", input.id)
+      .eq("brief_id", input.briefId)
+      .maybeSingle();
+    if (lookupError) throw new Error("Could not check scope review status: " + lookupError.message);
+    if (existing && existing.review_status !== "pending") {
+      return existing.review_status === input.status ? existing as ScopeChangeRequest : null;
+    }
+    const { data, error } = await supabase
+      .from("scope_change_requests")
+      .update({ review_status: input.status, review_note: input.note, reviewed_at: now })
+      .eq("id", input.id)
+      .eq("brief_id", input.briefId)
+      .eq("review_status", "pending")
+      .select("*")
+      .maybeSingle();
+    if (error) throw new Error("Could not save scope review decision: " + error.message);
+    return data as ScopeChangeRequest | null;
+  }
+  const db = loadLocalDb();
+  const index = db.scopeChanges.findIndex((item) =>
+    item.id === input.id && item.brief_id === input.briefId
+  );
+  if (index < 0) return null;
+  if (db.scopeChanges[index].review_status !== "pending") {
+    return db.scopeChanges[index].review_status === input.status ? db.scopeChanges[index] : null;
+  }
+  db.scopeChanges[index] = {
+    ...db.scopeChanges[index],
+    review_status: input.status,
+    review_note: input.note,
+    reviewed_at: now,
+  };
+  persistLocalDb(db);
+  return db.scopeChanges[index];
+}
+
 export async function markBriefRead(id: string): Promise<BriefRecord | null> {
   const supabase = getSupabaseServerClient();
   if (supabase) {
@@ -1256,6 +1519,10 @@ export async function lockBriefVersion(
   brief: BriefRecord,
   reportJson: BriefVersion["report_json"]
 ): Promise<{ brief: BriefRecord; version: BriefVersion }> {
+  if (brief.status === "locked") {
+    const existing = (await getVersionsForBrief(brief.id)).find((version) => version.locked);
+    if (existing) return { brief, version: existing };
+  }
   const version: BriefVersion = {
     id: crypto.randomUUID(),
     brief_id: brief.id,
@@ -1263,14 +1530,6 @@ export async function lockBriefVersion(
     locked: true,
     created_at: new Date().toISOString(),
   };
-
-  const lockedBrief = await updateBriefRecord(
-    {
-      ...brief,
-      status: "locked",
-    },
-    { eventSummary: "Brief locked & PDF snapshot created" }
-  );
 
   const supabase = getSupabaseServerClient();
   if (supabase) {
@@ -1283,6 +1542,14 @@ export async function lockBriefVersion(
       });
       if (error) throw new Error(`Could not save the locked brief snapshot: ${error.message}`);
   }
+
+  const lockedBrief = await updateBriefRecord(
+    {
+      ...brief,
+      status: "locked",
+    },
+    { eventSummary: "Brief locked & PDF snapshot created" }
+  );
 
   if (!supabase) {
     const db = loadLocalDb();

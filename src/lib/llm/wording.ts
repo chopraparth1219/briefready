@@ -85,10 +85,10 @@ export async function generateGapWording(
   }
 
   const apiKey = process.env.DEEPSEEK_API_KEY?.trim();
-  const forceMock = process.env.MOCK_LLM === "1" || !apiKey;
+  const forceMock = process.env.MOCK_LLM === "1";
 
-  if (!apiKey && process.env.NODE_ENV === "production" && process.env.MOCK_LLM !== "1") {
-    throw new Error("AI is not configured. Add DEEPSEEK_API_KEY to your deployment settings.");
+  if (!forceMock && !apiKey) {
+    throw new Error("AI questions are unavailable. Add DEEPSEEK_API_KEY and retry; your saved draft is unchanged.");
   }
 
   if (!forceMock) {
@@ -118,7 +118,7 @@ export async function generateGapWording(
             {
               role: "system",
               content:
-                'You write plain, concise client intake follow-up questions. Read the client message and ask only about the unresolved project details listed. Refer to what the client actually said, avoid repeating details they already gave, and make every question specific to its topic. Do not invent answers or mark anything as confirmed. For each item, return a short question_text and an assumption_text starting with "If we don\'t hear from you, we will assume ...". Return strict JSON: {"wordings":[{"checklist_item_id":"...","question_text":"...","assumption_text":"..."}]}.',
+                'You are BriefReady\'s project intake analyst. Read the client\'s full message and the unresolved checklist items. For every listed item, write a concise question that is specific to THIS brief, refers to relevant client context where possible, and does not repeat a detail already clearly supplied. If a phrase is vague, quote or refer to that phrase. Write a practical, clearly labelled default assumption for the client to approve or correct. Never invent facts or imply that a missing detail was confirmed. Questions must be distinct from one another and must not use generic template wording. Return exactly one result for every checklist_item_id, no other IDs, as strict JSON: {"wordings":[{"checklist_item_id":"...","question_text":"...","assumption_text":"..."}]}.',
             },
             {
               role: "user",
@@ -139,6 +139,23 @@ export async function generateGapWording(
       const raw = data?.choices?.[0]?.message?.content;
       if (typeof raw !== "string") throw new Error("Missing follow-up questions from DeepSeek");
       const parsed = WordingSchema.parse(JSON.parse(raw));
+      const expectedIds = needsWording.map((gap) => gap.checklist_item_id).sort();
+      const actualIds = parsed.wordings.map((wording) => wording.checklist_item_id).sort();
+      const distinctQuestions = new Set(
+        parsed.wordings.map((wording) => wording.question_text.trim().toLowerCase())
+      );
+      if (
+        expectedIds.length !== actualIds.length ||
+        expectedIds.some((id, index) => id !== actualIds[index]) ||
+        distinctQuestions.size !== parsed.wordings.length ||
+        parsed.wordings.some(
+          (wording) =>
+            wording.question_text.trim().length < 16 ||
+            wording.assumption_text.trim().length < 20
+        )
+      ) {
+        throw new Error("AI returned incomplete, repeated, or too-short question wording.");
+      }
       const wordingMap = new Map(
         parsed.wordings.map((w) => [w.checklist_item_id, w])
       );
@@ -146,24 +163,15 @@ export async function generateGapWording(
       return gaps.map((gap) => {
         if (gap.status === "confirmed") return gap;
         const custom = wordingMap.get(gap.checklist_item_id);
-        const fallback =
-          checklistById.get(gap.checklist_item_id)?.fallbackAssumption ??
-          "a standard studio baseline";
-        const deterministic = buildDeterministicWording(gap, fallback, niche);
-
         return {
           ...gap,
-          question_text:
-            custom?.question_text?.trim() || deterministic.question_text,
-          assumption_text:
-            custom?.assumption_text?.trim() || gap.assumption_text || deterministic.assumption_text,
+          question_text: custom!.question_text.trim(),
+          assumption_text: custom!.assumption_text.trim(),
         };
       });
     } catch (err) {
-      console.warn("[BriefReady] DeepSeek wording fallback to deterministic:", err);
-      if (process.env.NODE_ENV === "production" && process.env.MOCK_LLM !== "1") {
-        throw new Error("AI follow-up questions could not be generated. Check DEEPSEEK_API_KEY and try again.");
-      }
+      console.warn("[BriefReady] DeepSeek question generation failed:", err);
+      throw new Error("AI questions could not be generated. Your saved request is unchanged; please retry.");
     }
   }
 

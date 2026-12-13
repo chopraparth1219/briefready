@@ -8,10 +8,10 @@ import {
   Loader2,
   ShieldCheck,
   Sparkles,
-  UserCheck,
 } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { AssumptionLedger } from "@/components/AssumptionLedger";
+import { RequestCollaboration } from "@/components/RequestCollaboration";
 import { useStoredSession } from "@/lib/auth";
 import { formatSpecialtyLabel } from "@/lib/checklists";
 import type { BriefRecord } from "@/lib/types";
@@ -22,30 +22,31 @@ export default function ClientBriefWorkspacePage() {
   const session = useStoredSession();
 
   const [brief, setBrief] = useState<BriefRecord | null>(null);
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!id) return;
-
+    if (session?.role !== "client") {
+      return;
+    }
     fetch(`/api/briefs/${id}`, { cache: "no-store" })
       .then((res) => res.json())
       .then((data) => {
         if (data.error) throw new Error(data.error);
+        setError(null);
         setBrief(data.brief);
       })
       .catch((err) =>
         setError(err instanceof Error ? err.message : "Brief not found")
-      )
-      .finally(() => setLoading(false));
-  }, [id]);
+      );
+  }, [id, session?.id, session?.role]);
 
-  if (loading) {
+  if (session?.role === "client" && !brief && !error) {
     return (
-      <div className="min-h-screen flex flex-col bg-[#1a1512] text-[#f8f5f2]">
+      <div className="min-h-screen flex flex-col bg-[#08090c] text-[#f2f4f7]">
         <Navbar />
-        <div className="flex flex-1 items-center justify-center gap-3 text-sm text-[#f8f5f2]/65">
-          <Loader2 className="h-5 w-5 animate-spin text-[#d4af37]" />
+        <div className="flex flex-1 items-center justify-center gap-3 text-sm text-[#f2f4f7]/65">
+          <Loader2 className="h-5 w-5 animate-spin text-[#d5dae0]" />
           Preparing your Assumption Ledger...
         </div>
       </div>
@@ -54,13 +55,13 @@ export default function ClientBriefWorkspacePage() {
 
   if (error || !brief) {
     return (
-      <div className="min-h-screen flex flex-col bg-[#1a1512] text-[#f8f5f2]">
+      <div className="min-h-screen flex flex-col bg-[#08090c] text-[#f2f4f7]">
         <Navbar />
         <div className="mx-auto max-w-xl px-6 py-24 text-center">
           <h1 className="font-serif text-3xl">Brief Not Found</h1>
-          <p className="mt-2 text-sm text-[#f8f5f2]/65">{error}</p>
+          <p className="mt-2 text-sm text-[#f2f4f7]/65">{!session || session.role !== "client" ? "Sign in to the client account that owns this request." : error}</p>
           <Link
-            href="/login/client"
+            href={"/login/client?redirect=" + encodeURIComponent("/client/brief/" + id)}
             className="btn-luxury-outline mt-6 inline-flex items-center gap-2 rounded-full px-6 py-2.5 text-xs uppercase tracking-widest"
           >
             Return to Client Login
@@ -75,41 +76,24 @@ export default function ClientBriefWorkspacePage() {
   const pct = totalCount > 0 ? Math.round((confirmedCount / totalCount) * 100) : 0;
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#1a1512] text-[#f8f5f2]">
+    <div className="min-h-screen flex flex-col bg-[#08090c] text-[#f2f4f7]">
       <Navbar />
 
       <main className="mx-auto w-full max-w-5xl flex-1 px-6 py-12 space-y-8">
-        {!session ? (
-          <div className="flex flex-col justify-between gap-3 rounded-2xl border border-[#d4af37]/30 bg-[#d4af37]/10 p-4 sm:flex-row sm:items-center">
-            <div className="flex items-center gap-2.5 text-xs text-[#f8f5f2]/85">
-              <UserCheck className="h-4 w-4 text-[#d4af37]" />
-              <span>
-                Reviewing as guest. Sign in to associate your approvals with your client account.
-              </span>
-            </div>
-            <Link
-              href={`/login/client?redirect=/client/brief/${brief.id}`}
-              className="btn-luxury-outline shrink-0 rounded-full px-4 py-1.5 text-[11px] font-medium uppercase tracking-widest"
-            >
-              Client Sign In
-            </Link>
-          </div>
-        ) : null}
-
         {/* Client Header */}
         <div className="glass-panel animate-fade-in rounded-3xl p-7 sm:p-9">
           <div className="flex flex-col justify-between gap-6 md:flex-row md:items-center">
             <div>
-              <span className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-[0.26em] text-[#d4af37]">
+              <span className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-[0.26em] text-[#d5dae0]">
                 <Sparkles className="h-3.5 w-3.5" />
                 Client Approval Workspace •{" "}
                 {formatSpecialtyLabel(brief.specialty, brief.project_type)}
               </span>
-              <h1 className="mt-2 font-serif text-3xl font-medium text-[#f8f5f2] sm:text-4xl">
+              <h1 className="mt-2 font-serif text-3xl font-medium text-[#f2f4f7] sm:text-4xl">
                 {brief.title}
               </h1>
-              <p className="mt-2 max-w-2xl text-sm text-[#f8f5f2]/65">
-                Any edits you save here—including contact details, notes, or approved assumptions—update your freelancer&apos;s dashboard in real time.
+              <p className="mt-2 max-w-2xl text-sm text-[#f2f4f7]/65">
+                Your answers, messages, and approved assumptions stay with this request and are shared with its freelancer.
               </p>
             </div>
 
@@ -118,28 +102,30 @@ export default function ClientBriefWorkspacePage() {
                 <CheckCircle2 className="h-4 w-4" />
                 Clarity Score
               </div>
-              <div className="mt-1 font-serif text-3xl text-[#f8f5f2]">
+              <div className="mt-1 font-serif text-3xl text-[#f2f4f7]">
                 {confirmedCount} / {totalCount}
               </div>
               <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-[#d4af37] to-emerald-400 transition-all duration-700"
+                  className="h-full rounded-full bg-gradient-to-r from-[#d5dae0] to-emerald-400 transition-all duration-700"
                   style={{ width: `${pct}%` }}
                 />
               </div>
             </div>
           </div>
 
-          <div className="mt-6 rounded-xl border border-white/10 bg-[#120e0c]/75 p-4">
-            <div className="mb-1.5 flex items-center gap-1.5 text-[10px] uppercase tracking-[0.24em] text-[#f8f5f2]/50">
-              <ShieldCheck className="h-3.5 w-3.5 text-[#d4af37]" />
+          <div className="mt-6 rounded-xl border border-white/10 bg-[#0b0d10]/75 p-4">
+            <div className="mb-1.5 flex items-center gap-1.5 text-[10px] uppercase tracking-[0.24em] text-[#f2f4f7]/50">
+              <ShieldCheck className="h-3.5 w-3.5 text-[#d5dae0]" />
               Original Client Request On Record
             </div>
-            <p className="whitespace-pre-wrap text-xs leading-relaxed text-[#f8f5f2]/75">
+            <p className="whitespace-pre-wrap text-xs leading-relaxed text-[#f2f4f7]/75">
               {brief.source_text}
             </p>
           </div>
         </div>
+
+        <RequestCollaboration brief={brief} onBriefUpdated={setBrief} />
 
         {/* Interactive Assumption Ledger */}
         <AssumptionLedger brief={brief} onUpdated={setBrief} />

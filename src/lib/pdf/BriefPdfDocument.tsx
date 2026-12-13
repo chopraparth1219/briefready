@@ -12,14 +12,14 @@ import { NICHE_LABELS } from "../checklists";
 
 const styles = StyleSheet.create({
   page: {
-    backgroundColor: "#1a1512",
-    color: "#f8f5f2",
+    backgroundColor: "#08090c",
+    color: "#f2f4f7",
     padding: 40,
     fontFamily: "Helvetica",
   },
   header: {
     borderBottomWidth: 1,
-    borderBottomColor: "#d4af37",
+    borderBottomColor: "#d5dae0",
     paddingBottom: 14,
     marginBottom: 20,
     flexDirection: "row",
@@ -29,13 +29,13 @@ const styles = StyleSheet.create({
   brand: {
     fontSize: 10,
     letterSpacing: 4,
-    color: "#d4af37",
+    color: "#d5dae0",
     marginBottom: 4,
   },
   title: {
     fontSize: 20,
     fontWeight: "bold",
-    color: "#f8f5f2",
+    color: "#f2f4f7",
   },
   meta: {
     fontSize: 9,
@@ -49,7 +49,7 @@ const styles = StyleSheet.create({
   },
   statBox: {
     flex: 1,
-    backgroundColor: "#241d19",
+    backgroundColor: "#15181d",
     borderWidth: 1,
     borderColor: "#3d3129",
     padding: 10,
@@ -64,18 +64,18 @@ const styles = StyleSheet.create({
   statValue: {
     fontSize: 16,
     fontWeight: "bold",
-    color: "#d4af37",
+    color: "#d5dae0",
   },
   sectionTitle: {
     fontSize: 11,
     letterSpacing: 2,
-    color: "#d4af37",
+    color: "#d5dae0",
     marginTop: 12,
     marginBottom: 8,
     textTransform: "uppercase",
   },
   card: {
-    backgroundColor: "#241d19",
+    backgroundColor: "#15181d",
     borderWidth: 1,
     borderColor: "#3d3129",
     padding: 10,
@@ -90,7 +90,7 @@ const styles = StyleSheet.create({
   cardLabel: {
     fontSize: 11,
     fontWeight: "bold",
-    color: "#f8f5f2",
+    color: "#f2f4f7",
   },
   badgeConfirmed: {
     fontSize: 8,
@@ -111,7 +111,7 @@ const styles = StyleSheet.create({
   },
   assumptionText: {
     fontSize: 9,
-    color: "#e69c5d",
+    color: "#9aa4af",
     marginTop: 4,
     lineHeight: 1.4,
   },

@@ -2,7 +2,15 @@ export type Niche = "web_dev" | "design" | "copywriting";
 
 export type UserRole = "freelancer" | "client";
 
-export type BriefStatus = "draft" | "pending_client" | "locked";
+export type BriefStatus =
+  | "draft"
+  | "pending_client"
+  | "needs_info"
+  | "accepted"
+  | "declined"
+  | "in_progress"
+  | "completed"
+  | "locked";
 
 export type GapStatus = "red" | "amber" | "confirmed";
 
@@ -99,6 +107,37 @@ export interface BriefVersion {
   report_json: BriefAnalysisReport;
   locked: boolean;
   created_at: string;
+}
+
+export interface BriefMessage {
+  id: string;
+  brief_id: string;
+  sender_id: string;
+  sender_name: string;
+  sender_role: UserRole;
+  client_message_id: string;
+  body: string;
+  created_at: string;
+}
+
+export type ScopeClassification = "in_scope" | "new_scope" | "unclear";
+export type ScopeReviewStatus = "pending" | "accepted" | "declined";
+
+export interface ScopeChangeRequest {
+  id: string;
+  submission_id: string;
+  brief_id: string;
+  proposed_by: string;
+  proposer_name: string;
+  proposal_text: string;
+  classification: ScopeClassification;
+  rationale: string;
+  matched_scope_excerpt: string | null;
+  impact_questions: string[];
+  review_status: ScopeReviewStatus;
+  review_note: string | null;
+  created_at: string;
+  reviewed_at: string | null;
 }
 
 export interface UserRecord {

@@ -36,16 +36,16 @@ export function GapCard({ gap }: { gap: GapItem }) {
     <div className={`glass-card rounded-2xl p-5 ${config.borderClass}`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <span className="text-[10px] uppercase tracking-[0.25em] text-[#d4af37]/80">
+          <span className="text-[10px] uppercase tracking-[0.25em] text-[#d5dae0]/80">
             {gap.category}
           </span>
-          <h4 className="mt-1 font-serif text-lg font-medium text-[#f8f5f2]">
+          <h4 className="mt-1 font-serif text-lg font-medium text-[#f2f4f7]">
             {gap.label}
           </h4>
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-black/30 px-2.5 py-1 text-[11px] font-medium text-[#e69c5d]">
+          <span className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-black/30 px-2.5 py-1 text-[11px] font-medium text-[#9aa4af]">
             <Clock className="h-3 w-3" />
             {gap.guess_cost_hours}h risk
           </span>
@@ -59,7 +59,7 @@ export function GapCard({ gap }: { gap: GapItem }) {
       </div>
 
       {gap.quote ? (
-        <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-white/10 bg-black/30 p-3.5 text-sm text-[#f8f5f2]/85">
+        <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-white/10 bg-black/30 p-3.5 text-sm text-[#f2f4f7]/85">
           <Quote className={`mt-0.5 h-4 w-4 shrink-0 ${config.accentText}`} />
           <div>
             <p className="italic">&ldquo;{gap.quote}&rdquo;</p>
@@ -71,7 +71,7 @@ export function GapCard({ gap }: { gap: GapItem }) {
           </div>
         </div>
       ) : (
-        <div className="mt-3 text-xs italic text-[#f8f5f2]/50">
+        <div className="mt-3 text-xs italic text-[#f2f4f7]/50">
           No verbatim confirmation detected in client message.
         </div>
       )}
@@ -79,15 +79,15 @@ export function GapCard({ gap }: { gap: GapItem }) {
       {gap.status !== "confirmed" ? (
         <div className="mt-4 space-y-2.5 border-t border-white/10 pt-3.5">
           {gap.question_text ? (
-            <p className="text-sm text-[#f8f5f2]/90">
-              <span className="mr-1.5 text-[11px] font-semibold uppercase tracking-widest text-[#d4af37]">
+            <p className="text-sm text-[#f2f4f7]/90">
+              <span className="mr-1.5 text-[11px] font-semibold uppercase tracking-widest text-[#d5dae0]">
                 Client Ask:
               </span>
               {gap.question_text}
             </p>
           ) : null}
           {gap.assumption_text ? (
-            <p className="rounded-lg border border-[#e69c5d]/25 bg-[#e69c5d]/10 px-3.5 py-2.5 text-xs leading-relaxed text-[#e69c5d]">
+            <p className="rounded-lg border border-[#9aa4af]/25 bg-[#9aa4af]/10 px-3.5 py-2.5 text-xs leading-relaxed text-[#9aa4af]">
               {gap.assumption_text}
             </p>
           ) : null}

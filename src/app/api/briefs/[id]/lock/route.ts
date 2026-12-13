@@ -24,6 +24,12 @@ export async function POST(
     if (brief.freelancer_id !== session.userId) {
       return NextResponse.json({ error: "Brief not found." }, { status: 404 });
     }
+    if (brief.status !== "locked" && !["accepted", "in_progress", "completed"].includes(brief.status)) {
+      return NextResponse.json({ error: "Accept the request before locking its final brief." }, { status: 409 });
+    }
+    if (brief.status !== "locked" && brief.gaps.some((gap) => gap.status !== "confirmed")) {
+      return NextResponse.json({ error: "Resolve each question or approve its assumption before locking the brief." }, { status: 409 });
+    }
 
     const report = buildReportFromBrief(brief);
     const { brief: lockedBrief, version } = await lockBriefVersion(
@@ -60,6 +66,9 @@ export async function GET(
     const isClientOwner = session.role === "client" && brief.client_id === session.userId;
     if (!isFreelancerOwner && !isClientOwner) {
       return NextResponse.json({ error: "Brief not found." }, { status: 404 });
+    }
+    if (brief.status !== "locked") {
+      return NextResponse.json({ error: "The brief must be locked before downloading its final PDF." }, { status: 409 });
     }
 
     const pdfBuffer = await renderBriefPdfBuffer(brief);

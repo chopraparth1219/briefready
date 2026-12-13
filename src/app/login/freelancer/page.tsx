@@ -54,21 +54,21 @@ export default function FreelancerLoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#1a1512] text-[#f8f5f2]">
+    <div className="min-h-screen flex flex-col bg-[#08090c] text-[#f2f4f7]">
       <Navbar />
       <main className="relative flex flex-1 items-center justify-center px-6 py-16">
-        <div className="animate-pulse-aura pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,_rgba(212,175,55,0.14),_transparent_55%)]" />
+        <div className="animate-pulse-aura pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,_rgba(213,218,224,0.14),_transparent_55%)]" />
 
         <div className="glass-panel animate-fade-in relative z-10 w-full max-w-lg rounded-3xl p-8 sm:p-10">
           <div className="mb-8 text-center">
-            <span className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-[0.28em] text-[#d4af37]">
+            <span className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-[0.28em] text-[#d5dae0]">
               <Sparkles className="h-3.5 w-3.5" />
               Freelancer Studio Access
             </span>
-            <h1 className="mt-2 font-serif text-3xl font-medium text-[#f8f5f2]">
+            <h1 className="mt-2 font-serif text-3xl font-medium text-[#f2f4f7]">
               {mode === "signup" ? "Register Your Specialty" : "Studio Sign In"}
             </h1>
-            <p className="mt-2 text-sm text-[#f8f5f2]/65">
+            <p className="mt-2 text-sm text-[#f2f4f7]/65">
               {mode === "signup"
                 ? "Define your exact craft in your own words—clients will discover and request your specialty."
                 : "Sign in with your verified studio email and password."}
@@ -83,8 +83,8 @@ export default function FreelancerLoginPage() {
                 onClick={() => handleModeSwitch(m)}
                 className={`flex-1 rounded-full py-2 text-xs font-medium uppercase tracking-widest transition-all duration-300 ${
                   mode === m
-                    ? "bg-gradient-to-r from-[#d4af37] to-[#e69c5d] text-[#1a1512]"
-                    : "text-[#f8f5f2]/65 hover:text-[#f8f5f2]"
+                    ? "bg-gradient-to-r from-[#d5dae0] to-[#9aa4af] text-[#08090c]"
+                    : "text-[#f2f4f7]/65 hover:text-[#f2f4f7]"
                 }`}
               >
                 {m === "signin" ? "Sign In" : "Create Studio"}
@@ -96,7 +96,7 @@ export default function FreelancerLoginPage() {
             {mode === "signup" ? (
               <>
                 <div>
-                  <label className="mb-1.5 block text-[11px] uppercase tracking-[0.22em] text-[#f8f5f2]/70">
+                  <label className="mb-1.5 block text-[11px] uppercase tracking-[0.22em] text-[#f2f4f7]/70">
                     Studio / Freelancer Name
                   </label>
                   <input
@@ -105,12 +105,12 @@ export default function FreelancerLoginPage() {
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="e.g. Aria Montgomery"
-                    className="w-full rounded-xl border border-white/15 bg-black/35 px-4 py-3 text-sm text-[#f8f5f2] placeholder-[#f8f5f2]/35 outline-none focus:border-[#d4af37]"
+                    className="w-full rounded-xl border border-white/15 bg-black/35 px-4 py-3 text-sm text-[#f2f4f7] placeholder-[#f2f4f7]/35 outline-none focus:border-[#d5dae0]"
                   />
                 </div>
 
                 <div>
-                  <label className="mb-1.5 flex items-center gap-1.5 text-[11px] uppercase tracking-[0.22em] text-[#d4af37]">
+                  <label className="mb-1.5 flex items-center gap-1.5 text-[11px] uppercase tracking-[0.22em] text-[#d5dae0]">
                     <Briefcase className="h-3.5 w-3.5" />
                     Your Freelancing Specialty (Custom)
                   </label>
@@ -120,9 +120,9 @@ export default function FreelancerLoginPage() {
                     value={specialty}
                     onChange={(e) => setSpecialty(e.target.value)}
                     placeholder="Write your own specialty (e.g. 3D Product Rendering, Shopify Plus CRO, Brand Packaging...)"
-                    className="w-full rounded-xl border border-[#d4af37]/40 bg-black/40 px-4 py-3 text-sm text-[#f8f5f2] placeholder-[#f8f5f2]/35 outline-none focus:border-[#d4af37]"
+                    className="w-full rounded-xl border border-[#d5dae0]/40 bg-black/40 px-4 py-3 text-sm text-[#f2f4f7] placeholder-[#f2f4f7]/35 outline-none focus:border-[#d5dae0]"
                   />
-                  <p className="mt-1.5 text-[11px] text-[#f8f5f2]/50">
+                  <p className="mt-1.5 text-[11px] text-[#f2f4f7]/50">
                     No fixed categories—your custom specialty becomes selectable by clients immediately.
                   </p>
                 </div>
@@ -130,7 +130,7 @@ export default function FreelancerLoginPage() {
             ) : null}
 
             <div>
-              <label className="mb-1.5 block text-[11px] uppercase tracking-[0.22em] text-[#f8f5f2]/70">
+              <label className="mb-1.5 block text-[11px] uppercase tracking-[0.22em] text-[#f2f4f7]/70">
                 Email Address
               </label>
               <input
@@ -139,12 +139,12 @@ export default function FreelancerLoginPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@studio.com"
-                className="w-full rounded-xl border border-white/15 bg-black/35 px-4 py-3 text-sm text-[#f8f5f2] placeholder-[#f8f5f2]/35 outline-none focus:border-[#d4af37]"
+                className="w-full rounded-xl border border-white/15 bg-black/35 px-4 py-3 text-sm text-[#f2f4f7] placeholder-[#f2f4f7]/35 outline-none focus:border-[#d5dae0]"
               />
             </div>
 
             <div>
-              <label className="mb-1.5 block text-[11px] uppercase tracking-[0.22em] text-[#f8f5f2]/70">
+              <label className="mb-1.5 block text-[11px] uppercase tracking-[0.22em] text-[#f2f4f7]/70">
                 Password
               </label>
               <div className="relative">
@@ -154,13 +154,13 @@ export default function FreelancerLoginPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Enter your password"
-                  className="w-full rounded-xl border border-white/15 bg-black/35 px-4 py-3 pr-11 text-sm text-[#f8f5f2] placeholder-[#f8f5f2]/35 outline-none focus:border-[#d4af37]"
+                  className="w-full rounded-xl border border-white/15 bg-black/35 px-4 py-3 pr-11 text-sm text-[#f2f4f7] placeholder-[#f2f4f7]/35 outline-none focus:border-[#d5dae0]"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? "Hide password" : "Show password"}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#f8f5f2]/50 hover:text-[#d4af37]"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#f2f4f7]/50 hover:text-[#d5dae0]"
                 >
                   {showPassword ? (
                     <EyeOff className="h-4 w-4" />
@@ -203,15 +203,15 @@ export default function FreelancerLoginPage() {
           </form>
 
           {mode === "signin" ? (
-            <div className="mt-5 rounded-xl border border-white/10 bg-black/30 p-3.5 text-[11px] text-[#f8f5f2]/60">
-              Demo Freelancer: <span className="text-[#d4af37]">atelier@briefready.studio</span>{" "}
-              / Password: <span className="font-mono text-[#f8f5f2]/85">BriefReady!2026</span>
+            <div className="mt-5 rounded-xl border border-white/10 bg-black/30 p-3.5 text-[11px] text-[#f2f4f7]/60">
+              Demo Freelancer: <span className="text-[#d5dae0]">atelier@briefready.studio</span>{" "}
+              / Password: <span className="font-mono text-[#f2f4f7]/85">BriefReady!2026</span>
             </div>
           ) : null}
 
-          <p className="mt-6 text-center text-xs text-[#f8f5f2]/50">
+          <p className="mt-6 text-center text-xs text-[#f2f4f7]/50">
             Are you a client reviewing a brief?{" "}
-            <Link href="/login/client" className="text-[#e69c5d] hover:underline">
+            <Link href="/login/client" className="text-[#9aa4af] hover:underline">
               Open Client Portal
             </Link>
           </p>

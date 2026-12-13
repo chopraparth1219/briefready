@@ -110,20 +110,20 @@ export function GlassPasteBox({
     >
       <div className="mb-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div>
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.25em] text-[#d4af37]">
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.25em] text-[#d5dae0]">
             <Sparkles className="h-3.5 w-3.5" />
             Zero-Hallucination Intake Engine
           </span>
-          <h2 className="mt-1 font-serif text-xl font-medium text-[#f8f5f2]">
+          <h2 className="mt-1 font-serif text-xl font-medium text-[#f2f4f7]">
             Paste Raw Client Message
           </h2>
         </div>
 
         <div className="text-right">
-          <span className="text-[10px] uppercase tracking-[0.22em] text-[#e69c5d]">
+          <span className="text-[10px] uppercase tracking-[0.22em] text-[#9aa4af]">
             Active Specialty
           </span>
-          <div className="text-xs font-medium text-[#f8f5f2]/90">
+          <div className="text-xs font-medium text-[#f2f4f7]/90">
             {effectiveSpecialty}
           </div>
         </div>
@@ -138,12 +138,12 @@ export function GlassPasteBox({
           placeholder={`Specialty (e.g. ${
             session?.specialty || "3D Motion Design, Shopify CRO, Brand Strategy"
           })`}
-          className="w-full rounded-xl border border-[#d4af37]/30 bg-black/40 px-4 py-2.5 text-sm text-[#f8f5f2] placeholder-[#f8f5f2]/40 outline-none transition-colors focus:border-[#d4af37]"
+          className="w-full rounded-xl border border-[#d5dae0]/30 bg-black/40 px-4 py-2.5 text-sm text-[#f2f4f7] placeholder-[#f2f4f7]/40 outline-none transition-colors focus:border-[#d5dae0]"
         />
 
         {availableSpecialties.length > 0 ? (
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[10px] uppercase tracking-widest text-[#f8f5f2]/45">
+            <span className="text-[10px] uppercase tracking-widest text-[#f2f4f7]/45">
               Registered Freelancers:
             </span>
             {availableSpecialties.map((spec) => (
@@ -154,8 +154,8 @@ export function GlassPasteBox({
                 className={`rounded-full border px-3 py-1 text-[10px] tracking-wider transition-all duration-300 ${
                   effectiveSpecialty.toLowerCase() ===
                   spec.specialty.toLowerCase()
-                    ? "border-[#d4af37] bg-[#d4af37]/20 text-[#d4af37]"
-                    : "border-white/15 bg-white/5 text-[#f8f5f2]/70 hover:border-[#d4af37]/40 hover:text-[#f8f5f2]"
+                    ? "border-[#d5dae0] bg-[#d5dae0]/20 text-[#d5dae0]"
+                    : "border-white/15 bg-white/5 text-[#f2f4f7]/70 hover:border-[#d5dae0]/40 hover:text-[#f2f4f7]"
                 }`}
               >
                 {spec.specialty}
@@ -171,14 +171,14 @@ export function GlassPasteBox({
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           placeholder="Optional project title"
-          className="w-full rounded-xl border border-white/15 bg-black/35 px-4 py-2.5 text-sm text-[#f8f5f2] placeholder-[#f8f5f2]/40 outline-none transition-colors focus:border-[#d4af37]/70"
+          className="w-full rounded-xl border border-white/15 bg-black/35 px-4 py-2.5 text-sm text-[#f2f4f7] placeholder-[#f2f4f7]/40 outline-none transition-colors focus:border-[#d5dae0]/70"
         />
         <input
           type="text"
           value={clientName}
           onChange={(e) => setClientName(e.target.value)}
           placeholder="Client name (optional)"
-          className="w-full rounded-xl border border-white/15 bg-black/35 px-4 py-2.5 text-sm text-[#f8f5f2] placeholder-[#f8f5f2]/40 outline-none transition-colors focus:border-[#d4af37]/70"
+          className="w-full rounded-xl border border-white/15 bg-black/35 px-4 py-2.5 text-sm text-[#f2f4f7] placeholder-[#f2f4f7]/40 outline-none transition-colors focus:border-[#d5dae0]/70"
         />
       </div>
 
@@ -188,7 +188,7 @@ export function GlassPasteBox({
           value={sourceText}
           onChange={(e) => setSourceText(e.target.value)}
           placeholder="Paste a messy Slack DM, WhatsApp transcript, or vague client email here..."
-          className="w-full resize-none rounded-xl border border-white/15 bg-black/40 p-4 text-sm leading-relaxed text-[#f8f5f2] placeholder-[#f8f5f2]/40 outline-none transition-colors focus:border-[#d4af37]/70"
+          className="w-full resize-none rounded-xl border border-white/15 bg-black/40 p-4 text-sm leading-relaxed text-[#f2f4f7] placeholder-[#f2f4f7]/40 outline-none transition-colors focus:border-[#d5dae0]/70"
         />
       </div>
 
@@ -203,7 +203,7 @@ export function GlassPasteBox({
         <button
           type="button"
           onClick={handleSample}
-          className="self-start rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-[11px] tracking-wider text-[#e69c5d] transition-colors hover:border-[#d4af37]/50 hover:bg-white/10"
+          className="self-start rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-[11px] tracking-wider text-[#9aa4af] transition-colors hover:border-[#d5dae0]/50 hover:bg-white/10"
         >
           Load Sample Client Message
         </button>

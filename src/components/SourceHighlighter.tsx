@@ -105,17 +105,17 @@ export function SourceHighlighter({
     <div className="glass-panel rounded-2xl p-6">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <span className="text-[10px] uppercase tracking-[0.26em] text-[#d4af37]">
+          <span className="text-[10px] uppercase tracking-[0.26em] text-[#d5dae0]">
             Verbatim Source Audit
           </span>
-          <h3 className="mt-0.5 font-serif text-lg text-[#f8f5f2]">
+          <h3 className="mt-0.5 font-serif text-lg text-[#f2f4f7]">
             Client Message Transcript
           </h3>
         </div>
 
         <div className="flex items-center gap-4 text-[11px] uppercase tracking-wider">
-          <span className="flex items-center gap-1.5 text-[#d4af37]">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#d4af37]" />
+          <span className="flex items-center gap-1.5 text-[#d5dae0]">
+            <span className="h-2.5 w-2.5 rounded-full bg-[#d5dae0]" />
             Verified Confirmed
           </span>
           <span className="flex items-center gap-1.5 text-amber-300">
@@ -125,14 +125,14 @@ export function SourceHighlighter({
         </div>
       </div>
 
-      <div className="rounded-xl border border-white/10 bg-[#120e0c]/85 p-5 font-sans text-sm leading-7 whitespace-pre-wrap text-[#f8f5f2]/85">
+      <div className="rounded-xl border border-white/10 bg-[#0b0d10]/85 p-5 font-sans text-sm leading-7 whitespace-pre-wrap text-[#f2f4f7]/85">
         {segments.map((seg, i) => {
           if (seg.status === "confirmed") {
             return (
               <mark
                 key={i}
                 title={`Verified Confirmed (${seg.topic})`}
-                className="rounded bg-[#d4af37]/20 px-1 py-0.5 text-[#f8f5f2] border-b border-[#d4af37] transition-colors hover:bg-[#d4af37]/30"
+                className="rounded bg-[#d5dae0]/20 px-1 py-0.5 text-[#f2f4f7] border-b border-[#d5dae0] transition-colors hover:bg-[#d5dae0]/30"
               >
                 {seg.text}
               </mark>

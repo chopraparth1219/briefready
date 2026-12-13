@@ -150,10 +150,10 @@ function mockExtractQuotes(sourceText: string): ExtractedQuoteItem[] {
  */
 export async function extractQuotes(sourceText: string): Promise<ExtractResult> {
   const apiKey = process.env.DEEPSEEK_API_KEY?.trim();
-  const forceMock = process.env.MOCK_LLM === "1" || !apiKey;
+  const forceMock = process.env.MOCK_LLM === "1";
 
-  if (!apiKey && process.env.NODE_ENV === "production" && process.env.MOCK_LLM !== "1") {
-    throw new Error("AI is not configured. Add DEEPSEEK_API_KEY to your deployment settings.");
+  if (!forceMock && !apiKey) {
+    throw new Error("AI analysis is unavailable. Add DEEPSEEK_API_KEY and retry; your saved draft is unchanged.");
   }
 
   if (forceMock) {
@@ -206,12 +206,6 @@ export async function extractQuotes(sourceText: string): Promise<ExtractResult> 
     };
   } catch (err) {
     console.warn("[BriefReady] DeepSeek extract fallback to mock:", err);
-    if (process.env.NODE_ENV === "production" && process.env.MOCK_LLM !== "1") {
-      throw new Error("AI analysis could not be completed. Check DEEPSEEK_API_KEY and try again.");
-    }
-    return {
-      items: mockExtractQuotes(sourceText),
-      llmMode: "mock",
-    };
+    throw new Error("AI analysis could not be completed. Your saved draft is unchanged; please retry.");
   }
 }

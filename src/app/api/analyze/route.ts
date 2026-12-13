@@ -4,17 +4,20 @@ import { createBriefRecord, findUserById } from "@/lib/store";
 import { buildReportFromBrief } from "@/lib/pipeline";
 import { getServerSession } from "@/lib/server-auth";
 
+export const runtime = "nodejs";
+export const maxDuration = 60;
+
 const AnalyzeRequestSchema = z.object({
   sourceText: z
     .string()
     .trim()
-    .min(10, "Please paste at least 10 characters from the client's message."),
-  specialty: z.string().trim().min(2).optional(),
+    .min(10, "Please paste at least 10 characters from the client's message.")
+    .max(30000, "Keep the client brief under 30,000 characters."),
+  specialty: z.string().trim().min(2).max(120).optional(),
   niche: z.enum(["web_dev", "design", "copywriting"]).optional(),
-  title: z.string().optional(),
-  clientName: z.string().optional(),
-  clientEmail: z.string().optional(),
-  freelancerId: z.string().optional(),
+  title: z.string().max(160).optional(),
+  clientName: z.string().max(100).optional(),
+  clientEmail: z.string().max(254).optional(),
 });
 
 export async function POST(request: Request) {

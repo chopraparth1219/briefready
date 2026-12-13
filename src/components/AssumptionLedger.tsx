@@ -11,6 +11,8 @@ import {
   Lock,
   Pencil,
   User,
+  ArrowLeft,
+  ArrowRight,
 } from "lucide-react";
 import type { BriefRecord, GapItem } from "@/lib/types";
 
@@ -39,9 +41,13 @@ export function AssumptionLedger({
     Record<string, boolean>
   >({});
   const [freeformReply, setFreeformReply] = useState("");
+  const [activeQuestionIndex, setActiveQuestionIndex] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const activeQuestion = openGaps.length
+    ? openGaps[Math.min(activeQuestionIndex, openGaps.length - 1)]
+    : null;
 
   const toggleApprove = (gap: GapItem) => {
     setDrafts((prev) => {
@@ -137,8 +143,48 @@ export function AssumptionLedger({
         "Saved! Your updates are now live on the freelancer's dashboard."
       );
       onUpdated(data.brief);
+      setActiveQuestionIndex(0);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Submission failed");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const saveCurrentAnswerAndContinue = async () => {
+    if (!activeQuestion || isLocked) return;
+    const draft = drafts[activeQuestion.id] ?? { answer: "", approveAssumption: false };
+    const reply = {
+      gapId: activeQuestion.id,
+      answer: draft.answer.trim() || undefined,
+      approveAssumption: draft.approveAssumption,
+    };
+    if (!reply.answer && !reply.approveAssumption) {
+      setError("Add an answer or approve the suggested assumption before continuing.");
+      return;
+    }
+    setSubmitting(true);
+    setError(null);
+    setMessage(null);
+    try {
+      const res = await fetch("/api/briefs/" + brief.id + "/reply", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          clientName: clientName.trim(),
+          clientEmail: clientEmail.trim(),
+          clientNotes: clientNotes.trim(),
+          gapReplies: [reply],
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Could not save this answer.");
+      setDrafts({});
+      setMessage("Answer saved. BriefReady is checking what still needs a decision.");
+      onUpdated(data.brief);
+      setActiveQuestionIndex(0);
+    } catch (saveError) {
+      setError(saveError instanceof Error ? saveError.message : "Could not save this answer.");
     } finally {
       setSubmitting(false);
     }
@@ -147,7 +193,7 @@ export function AssumptionLedger({
   return (
     <form onSubmit={handleSubmit} className="space-y-8">
       {isLocked ? (
-        <div className="flex items-center gap-3 rounded-2xl border border-[#d4af37]/40 bg-[#d4af37]/10 p-4 text-sm text-[#d4af37]">
+        <div className="flex items-center gap-3 rounded-2xl border border-[#d5dae0]/40 bg-[#d5dae0]/10 p-4 text-sm text-[#d5dae0]">
           <Lock className="h-5 w-5 shrink-0" />
           <span>
             This brief specification is locked. Contact your studio lead if a scope amendment is required.
@@ -159,16 +205,16 @@ export function AssumptionLedger({
       <section className="glass-panel rounded-2xl p-6 space-y-4">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <span className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-[0.26em] text-[#d4af37]">
+            <span className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-[0.26em] text-[#d5dae0]">
               <User className="h-3.5 w-3.5" />
               Client Profile &amp; Notes
             </span>
-            <h2 className="mt-1 font-serif text-xl text-[#f8f5f2]">
+            <h2 className="mt-1 font-serif text-xl text-[#f2f4f7]">
               Your Contact &amp; Scope Details
             </h2>
           </div>
           {profileDirty ? (
-            <span className="rounded-full border border-[#d4af37]/40 bg-[#d4af37]/15 px-3 py-1 text-[10px] uppercase tracking-widest text-[#d4af37]">
+            <span className="rounded-full border border-[#d5dae0]/40 bg-[#d5dae0]/15 px-3 py-1 text-[10px] uppercase tracking-widest text-[#d5dae0]">
               Unsaved Changes
             </span>
           ) : null}
@@ -176,7 +222,7 @@ export function AssumptionLedger({
 
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
-            <label className="mb-1 block text-[10px] uppercase tracking-widest text-[#f8f5f2]/60">
+            <label className="mb-1 block text-[10px] uppercase tracking-widest text-[#f2f4f7]/60">
               Client Name
             </label>
             <input
@@ -185,11 +231,11 @@ export function AssumptionLedger({
               value={clientName}
               onChange={(e) => setClientName(e.target.value)}
               placeholder="Your name"
-              className="w-full rounded-xl border border-white/15 bg-black/35 px-4 py-2.5 text-sm text-[#f8f5f2] outline-none focus:border-[#d4af37] disabled:opacity-60"
+              className="w-full rounded-xl border border-white/15 bg-black/35 px-4 py-2.5 text-sm text-[#f2f4f7] outline-none focus:border-[#d5dae0] disabled:opacity-60"
             />
           </div>
           <div>
-            <label className="mb-1 block text-[10px] uppercase tracking-widest text-[#f8f5f2]/60">
+            <label className="mb-1 block text-[10px] uppercase tracking-widest text-[#f2f4f7]/60">
               Client Email
             </label>
             <input
@@ -198,13 +244,13 @@ export function AssumptionLedger({
               value={clientEmail}
               onChange={(e) => setClientEmail(e.target.value)}
               placeholder="you@company.com"
-              className="w-full rounded-xl border border-white/15 bg-black/35 px-4 py-2.5 text-sm text-[#f8f5f2] outline-none focus:border-[#d4af37] disabled:opacity-60"
+              className="w-full rounded-xl border border-white/15 bg-black/35 px-4 py-2.5 text-sm text-[#f2f4f7] outline-none focus:border-[#d5dae0] disabled:opacity-60"
             />
           </div>
         </div>
 
         <div>
-          <label className="mb-1 block text-[10px] uppercase tracking-widest text-[#f8f5f2]/60">
+          <label className="mb-1 block text-[10px] uppercase tracking-widest text-[#f2f4f7]/60">
             Project Notes (Visible Live on Freelancer Dashboard)
           </label>
           <textarea
@@ -213,7 +259,7 @@ export function AssumptionLedger({
             value={clientNotes}
             onChange={(e) => setClientNotes(e.target.value)}
             placeholder="Share updated goals, reference links, or internal stakeholder feedback..."
-            className="w-full resize-none rounded-xl border border-white/15 bg-black/35 p-3 text-sm text-[#f8f5f2] outline-none focus:border-[#d4af37] disabled:opacity-60"
+            className="w-full resize-none rounded-xl border border-white/15 bg-black/35 p-3 text-sm text-[#f2f4f7] outline-none focus:border-[#d5dae0] disabled:opacity-60"
           />
         </div>
       </section>
@@ -222,31 +268,44 @@ export function AssumptionLedger({
       <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <span className="text-[10px] uppercase tracking-[0.26em] text-[#e69c5d]">
+            <span className="text-[10px] uppercase tracking-[0.26em] text-[#9aa4af]">
               Action Required
             </span>
-            <h2 className="font-serif text-2xl text-[#f8f5f2]">
+            <h2 className="font-serif text-2xl text-[#f2f4f7]">
               Assumption Ledger ({openGaps.length} Open)
             </h2>
           </div>
-          <p className="text-xs text-[#f8f5f2]/60">
+          <p className="text-xs text-[#f2f4f7]/60">
             Approve a default assumption in one click or provide your exact preference.
           </p>
+        </div>
+
+        <div className="flex flex-wrap gap-2 text-[10px] uppercase tracking-wider">
+          <span className="rounded-full border border-emerald-400/30 bg-emerald-500/10 px-3 py-1 text-emerald-300">Green: {confirmedGaps.length} confirmed</span>
+          <span className="rounded-full border border-amber-400/30 bg-amber-500/10 px-3 py-1 text-amber-300">Yellow: {brief.gaps.filter((gap) => gap.status === "amber").length} needs clarity</span>
+          <span className="rounded-full border border-red-400/30 bg-red-500/10 px-3 py-1 text-red-300">Red: {brief.gaps.filter((gap) => gap.status === "red").length} missing</span>
         </div>
 
         {openGaps.length === 0 ? (
           <div className="glass-panel rounded-2xl p-8 text-center">
             <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-400" />
-            <h3 className="mt-3 font-serif text-xl text-[#f8f5f2]">
+            <h3 className="mt-3 font-serif text-xl text-[#f2f4f7]">
               Every Scope Item Confirmed
             </h3>
-            <p className="mt-1 text-sm text-[#f8f5f2]/65">
+            <p className="mt-1 text-sm text-[#f2f4f7]/65">
               Zero open gaps remain. You can still edit any confirmed answer below or update your notes above.
             </p>
           </div>
         ) : (
           <div className="space-y-4">
-            {openGaps.map((gap) => {
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/20 px-4 py-3">
+              <span className="text-xs text-white/70">Question {Math.min(activeQuestionIndex + 1, openGaps.length)} of {openGaps.length} - AI tailored to this request</span>
+              <div className="flex gap-2">
+                <button type="button" disabled={activeQuestionIndex === 0} onClick={() => setActiveQuestionIndex((value) => Math.max(0, value - 1))} className="inline-flex items-center gap-1 rounded-full border border-white/15 px-3 py-1.5 text-[10px] uppercase text-white/70 disabled:opacity-40"><ArrowLeft className="h-3 w-3" /> Previous</button>
+                <button type="button" disabled={activeQuestionIndex >= openGaps.length - 1} onClick={() => setActiveQuestionIndex((value) => Math.min(openGaps.length - 1, value + 1))} className="inline-flex items-center gap-1 rounded-full border border-white/15 px-3 py-1.5 text-[10px] uppercase text-white/70 disabled:opacity-40">Skip for now <ArrowRight className="h-3 w-3" /></button>
+              </div>
+            </div>
+            {activeQuestion ? [activeQuestion].map((gap) => {
               const draft = drafts[gap.id] ?? {
                 answer: "",
                 approveAssumption: false,
@@ -258,7 +317,7 @@ export function AssumptionLedger({
                   key={gap.id}
                   className={`glass-card rounded-2xl p-6 ${
                     draft.approveAssumption || draft.answer.trim()
-                      ? "border-[#d4af37]/60 bg-[#d4af37]/5"
+                      ? "border-[#d5dae0]/60 bg-[#d5dae0]/5"
                       : isAmber
                       ? "border-amber-400/30"
                       : "border-red-400/30"
@@ -266,10 +325,10 @@ export function AssumptionLedger({
                 >
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                      <span className="text-[10px] uppercase tracking-[0.25em] text-[#d4af37]">
+                      <span className="text-[10px] uppercase tracking-[0.25em] text-[#d5dae0]">
                         {gap.category} • {gap.guess_cost_hours}h scope impact
                       </span>
-                      <h3 className="mt-1 font-serif text-xl text-[#f8f5f2]">
+                      <h3 className="mt-1 font-serif text-xl text-[#f2f4f7]">
                         {gap.label}
                       </h3>
                     </div>
@@ -291,16 +350,20 @@ export function AssumptionLedger({
                   </div>
 
                   {gap.question_text ? (
-                    <p className="mt-3 text-sm leading-relaxed text-[#f8f5f2]/90">
+                    <div className="mt-4 rounded-xl border border-white/10 bg-black/25 p-4">
+                    <span className="text-[10px] font-semibold uppercase tracking-widest text-sky-200">{brief.llm_mode === "deepseek" ? "AI question for this brief" : "Demo-mode question"}</span>
+                    <p className="mt-2 text-sm leading-relaxed text-[#f2f4f7]/90">
                       {gap.question_text}
                     </p>
+                    <p className="mt-2 text-xs text-white/55">{isAmber && gap.quote ? "Why this is asked: your message says “" + gap.quote + "”, which may mean different things." : "Why this is asked: this detail was not found in the original request."}</p>
+                    </div>
                   ) : null}
 
                   {gap.assumption_text ? (
-                    <div className="mt-4 flex flex-col justify-between gap-3 rounded-xl border border-[#e69c5d]/30 bg-[#e69c5d]/10 p-4 sm:flex-row sm:items-center">
-                      <p className="text-xs leading-relaxed text-[#f8f5f2]/85">
-                        <span className="font-semibold text-[#e69c5d]">
-                          Default Assumption:{" "}
+                    <div className="mt-4 flex flex-col justify-between gap-3 rounded-xl border border-[#9aa4af]/30 bg-[#9aa4af]/10 p-4 sm:flex-row sm:items-center">
+                      <p className="text-xs leading-relaxed text-[#f2f4f7]/85">
+                        <span className="font-semibold text-[#9aa4af]">
+                          {brief.llm_mode === "deepseek" ? "AI Suggested Assumption:" : "Demo-mode Assumption:"}{" "}
                         </span>
                         {gap.assumption_text}
                       </p>
@@ -311,8 +374,8 @@ export function AssumptionLedger({
                           onClick={() => toggleApprove(gap)}
                           className={`inline-flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-[11px] font-semibold uppercase tracking-widest transition-all ${
                             draft.approveAssumption
-                              ? "bg-emerald-500 text-[#120e0c] shadow-lg"
-                              : "border border-[#d4af37]/50 bg-black/40 text-[#d4af37] hover:bg-[#d4af37]/20"
+                              ? "bg-emerald-500 text-[#0b0d10] shadow-lg"
+                              : "border border-[#d5dae0]/50 bg-black/40 text-[#d5dae0] hover:bg-[#d5dae0]/20"
                           }`}
                         >
                           <Check className="h-3.5 w-3.5" />
@@ -331,13 +394,21 @@ export function AssumptionLedger({
                         value={draft.answer}
                         onChange={(e) => setAnswer(gap, e.target.value)}
                         placeholder="Or write your exact specification here..."
-                        className="w-full rounded-xl border border-white/15 bg-black/35 px-4 py-2.5 text-sm text-[#f8f5f2] placeholder-[#f8f5f2]/35 outline-none focus:border-[#d4af37]"
+                        className="w-full rounded-xl border border-white/15 bg-black/35 px-4 py-2.5 text-sm text-[#f2f4f7] placeholder-[#f2f4f7]/35 outline-none focus:border-[#d5dae0]"
                       />
                     </div>
                   ) : null}
                 </div>
               );
-            })}
+            }) : null}
+            {activeQuestion && !isLocked ? (
+              <div className="flex justify-end">
+                <button type="button" onClick={saveCurrentAnswerAndContinue} disabled={submitting} className="btn-luxury inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-[11px] font-semibold uppercase tracking-widest disabled:opacity-50">
+                  {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+                  Save answer and refresh questions
+                </button>
+              </div>
+            ) : null}
           </div>
         )}
       </section>
@@ -350,7 +421,7 @@ export function AssumptionLedger({
               Confirmed Scope • {confirmedGaps.length} Items
             </span>
             {!isLocked ? (
-              <span className="text-[11px] text-[#f8f5f2]/45">
+              <span className="text-[11px] text-[#f2f4f7]/45">
                 Click Edit to update any confirmed requirement
               </span>
             ) : null}
@@ -366,7 +437,7 @@ export function AssumptionLedger({
                   className="glass-card rounded-xl border-emerald-400/25 p-4"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-serif text-base text-[#f8f5f2]">
+                    <span className="font-serif text-base text-[#f2f4f7]">
                       {gap.label}
                     </span>
                     <div className="flex items-center gap-2">
@@ -374,7 +445,7 @@ export function AssumptionLedger({
                         <button
                           type="button"
                           onClick={() => toggleEditConfirmed(gap)}
-                          className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/5 px-2.5 py-1 text-[10px] uppercase tracking-wider text-[#d4af37] hover:bg-white/10"
+                          className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/5 px-2.5 py-1 text-[10px] uppercase tracking-wider text-[#d5dae0] hover:bg-white/10"
                         >
                           <Pencil className="h-3 w-3" />
                           {isEditing ? "Cancel" : "Edit"}
@@ -390,7 +461,7 @@ export function AssumptionLedger({
                       value={draft?.answer ?? ""}
                       onChange={(e) => setAnswer(gap, e.target.value)}
                       placeholder="Update your confirmed answer..."
-                      className="mt-3 w-full rounded-lg border border-[#d4af37]/50 bg-black/45 px-3 py-2 text-xs text-[#f8f5f2] outline-none focus:border-[#d4af37]"
+                      className="mt-3 w-full rounded-lg border border-[#d5dae0]/50 bg-black/45 px-3 py-2 text-xs text-[#f2f4f7] outline-none focus:border-[#d5dae0]"
                     />
                   ) : (
                     <p className="mt-2 text-xs italic text-emerald-200/80">
@@ -408,7 +479,7 @@ export function AssumptionLedger({
       {!isLocked ? (
         <section className="glass-panel rounded-2xl p-6 space-y-4">
           <label className="block">
-            <span className="text-[11px] uppercase tracking-[0.25em] text-[#d4af37]">
+            <span className="text-[11px] uppercase tracking-[0.25em] text-[#d5dae0]">
               Additional Message to Freelancer
             </span>
             <textarea
@@ -416,7 +487,7 @@ export function AssumptionLedger({
               value={freeformReply}
               onChange={(e) => setFreeformReply(e.target.value)}
               placeholder="Add any extra notes, updated timeline, or budget adjustments..."
-              className="mt-2 w-full resize-none rounded-xl border border-white/15 bg-black/35 p-3.5 text-sm text-[#f8f5f2] placeholder-[#f8f5f2]/35 outline-none focus:border-[#d4af37]"
+              className="mt-2 w-full resize-none rounded-xl border border-white/15 bg-black/35 p-3.5 text-sm text-[#f2f4f7] placeholder-[#f2f4f7]/35 outline-none focus:border-[#d5dae0]"
             />
           </label>
 

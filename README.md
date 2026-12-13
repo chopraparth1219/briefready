@@ -1,33 +1,75 @@
 # BriefReady
 
-BriefReady turns client messages into clear project briefs, points out missing details, and keeps client answers in a freelancer dashboard.
+BriefReady turns a client request into an evidence-based project brief. It highlights what is confirmed (green), vague (amber), or missing (red), asks AI-generated follow-up questions one at a time, and keeps the client and assigned freelancer working in the same request workspace.
+
+## Product flow
+
+1. A client or freelancer creates an account and signs in to the matching portal.
+2. The client saves a request draft and submits it. The freelancer can also analyze a request they received outside the client portal.
+3. BriefReady extracts exact phrases from the request, audits the relevant specialty checklist, and generates a prioritized question plus a suggested assumption for each open item.
+4. The client answers or explicitly approves an assumption. The brief is re-analyzed and the next question is generated from the latest request and answers.
+5. The assigned freelancer can accept, decline, request information, start work, and mark work complete. Both participants can use the request's private in-app chat.
+6. After the freelancer accepts and all questions are resolved or assumptions approved, the freelancer can lock a version and download its PDF. Later scope proposals are compared to that locked snapshot and require a freelancer decision.
+
+The red, amber, and green status legend appears in both portals. AI-generated assumptions are suggestions for the client to confirm; they are not treated as client facts until approved.
+
+## Architecture
+
+- **Web:** Next.js App Router, React, TypeScript, Tailwind CSS. The dark graphite and silver motion theme respects reduced-motion settings.
+- **Authentication:** server-side signed sessions, role-specific client and freelancer portals, salted scrypt password hashes. The session secret and database service key are server-only.
+- **Data:** Supabase Postgres accessed by server routes using the Supabase service key. Row Level Security remains enabled and public browser roles cannot read application records. When Supabase is absent in local development, the app uses a local JSON demo store.
+- **AI:** DeepSeek chat completions. The model extracts candidate exact quotes and produces contextual questions and assumption suggestions. Server code checks evidence against the original text and verifies AI output before saving it. AI errors are shown to the user; production does not silently substitute fixed questions. `MOCK_LLM=1` explicitly enables deterministic demo prompts for local development only.
+- **Collaboration:** authenticated API routes authorize the request's client or assigned freelancer before reading or writing messages, status, replies, or scope reviews. Chat refreshes by polling; it does not require a third-party messaging account.
+- **Exports:** locked brief snapshots are stored as versions and rendered to PDF on the server.
+
+## Requirements
+
+- Node.js 20 or newer
+- npm
+- A Supabase project
+- A DeepSeek API key for AI-powered use
 
 ## Run locally
 
-1. Install dependencies with `npm ci`.
-2. Copy `.env.example` to `.env.local` and add your Supabase values.
-3. Run the SQL in `src/lib/supabase/migrations.sql` in the Supabase SQL Editor.
-4. Start the app with `npm run dev`.
+1. Clone this repository and run `npm ci`.
+2. Copy `.env.example` to `.env.local` and set the variables below.
+3. In Supabase SQL Editor, run `src/lib/supabase/migrations.sql`, then run `src/lib/supabase/round3_migration.sql`.
+4. Run `npm run dev` and open `http://localhost:3000`.
 
-When Supabase is not configured during local development, the app uses `.briefready-local-db.json` for a disposable local demo. Production requires Supabase configuration and will show an error rather than claiming data was saved when it was not.
+For a local UI demo without an AI key, set `MOCK_LLM=1`. These deterministic demo prompts are visibly labeled as demo mode and are not AI results. Use real Supabase and a valid DeepSeek key to check production behavior.
 
-## Deploy
+## Environment variables
 
-In your hosting provider's server environment settings, add:
+| Name | Required | Purpose |
+| --- | --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | Yes for cloud storage | Supabase project URL |
+| `SUPABASE_SECRET_KEY` | Yes for cloud storage | Server-only Supabase secret/service-role key; never expose it to the browser |
+| `AUTH_SECRET` | Yes | Long random secret for signing sessions |
+| `DEEPSEEK_API_KEY` | Yes for AI | DeepSeek API key for extraction, questions, assumptions, and scope analysis |
+| `MOCK_LLM` | No | Set to `1` only for an explicitly labeled local demo; leave unset or `0` for AI mode |
 
-- `NEXT_PUBLIC_SUPABASE_URL`: your Supabase project URL.
-- `SUPABASE_SECRET_KEY`: the server-only secret key from Supabase. Keep it secret and never add a `NEXT_PUBLIC_` prefix.
-- `AUTH_SECRET`: a long random secret used to sign login sessions.
-- `DEEPSEEK_API_KEY`: required for AI extraction and client-specific follow-up questions in production.
-- `MOCK_LLM`: optional; set to `1` only when you intentionally want to disable AI and use the built-in questions.
+Set these in the hosting provider's server environment settings as well as locally. Do not commit `.env.local` or production secrets.
 
-Run the SQL migration before deploying. Accounts are saved in `public.users`; passwords are stored as salted scrypt hashes, never as plain text. Briefs, answers, change history, and locked PDF snapshots are stored in `public.briefs`, `public.gaps`, and `public.versions`. The secret key is used only on the server to access these tables. Never add it to client-side code or commit it to Git.
+## Deploy to Vercel
 
-After setting these values, redeploy the app. Then create a new account and submit a brief to confirm both appear in the cloud dashboard.
+1. Keep this project connected to the existing BriefReady GitHub repository and deploy its `main` branch.
+2. Add the environment variables above in Vercel's Production environment. Set `MOCK_LLM=0` (or leave it unset) and provide a valid DeepSeek API key.
+3. Run both SQL files in order in the connected Supabase project's SQL Editor. The Round 3 migration adds workflow states, private chat, and scope-change review tables and closes the old public data policies.
+4. Redeploy after environment variables are saved.
+5. Create one test client account and one freelancer account. Submit a request, answer a generated question, check both dashboards, send a chat message from each account, accept the request, resolve remaining questions, lock and download the PDF, then submit and review a scope proposal.
 
-## Scripts
+## Checks
 
-- `npm run dev` — local development server
-- `npm run build` — production build
-- `npm run start` — serve a production build
-- `npm run lint` — lint the project
+Run `npm run lint` and `npm run build` before deploying. The production workflow also depends on the Supabase migrations and valid Vercel environment variables; a successful code build alone does not confirm those external services are configured.
+
+## Current limits
+
+- Chat refreshes on a short polling interval rather than a push connection.
+- AI output quality depends on the configured DeepSeek model and service availability. If the AI request fails, BriefReady displays an error and preserves the client's saved draft.
+- PDF export requires a brief to be accepted, all open questions to be answered or assumptions explicitly approved, and the freelancer to lock the version.
+
+## Roadmap
+
+- Add push-based messaging and unread indicators.
+- Add email notifications for new client replies, messages, and freelancer decisions.
+- Add richer file attachments and milestone/payment tracking after validating the core workflow with real users.

@@ -2,6 +2,9 @@ import { NextResponse } from "next/server";
 import { findUserById, submitClientRequestDraft } from "@/lib/store";
 import { getServerSession } from "@/lib/server-auth";
 
+export const runtime = "nodejs";
+export const maxDuration = 60;
+
 export async function POST(
   _request: Request,
   context: { params: Promise<{ id: string }> }

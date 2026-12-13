@@ -5,20 +5,24 @@ import { mergeReply } from "@/lib/mergeReply";
 import { buildReportFromBrief } from "@/lib/pipeline";
 import { getServerSession } from "@/lib/server-auth";
 
+export const runtime = "nodejs";
+export const maxDuration = 60;
+
 const ReplySchema = z.object({
-  freeformReply: z.string().optional(),
-  clientName: z.string().optional(),
-  clientEmail: z.string().optional(),
-  clientNotes: z.string().optional(),
+  freeformReply: z.string().max(4000).optional(),
+  clientName: z.string().max(100).optional(),
+  clientEmail: z.string().max(254).optional(),
+  clientNotes: z.string().max(4000).optional(),
   gapReplies: z
     .array(
       z.object({
-        gapId: z.string().optional(),
-        checklistItemId: z.string().optional(),
-        answer: z.string().optional(),
+        gapId: z.string().min(1).max(160).optional(),
+        checklistItemId: z.string().max(120).optional(),
+        answer: z.string().max(1500).optional(),
         approveAssumption: z.boolean().optional(),
       })
     )
+    .max(30)
     .optional(),
 });
 
@@ -41,7 +45,12 @@ export async function POST(
       );
     }
 
-    const body = await request.json();
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json({ error: "Send a valid JSON reply." }, { status: 400 });
+    }
     const parsed = ReplySchema.safeParse(body);
 
     if (!parsed.success) {
@@ -90,7 +99,7 @@ export async function POST(
         gaps: merged.gaps,
         verified_quotes: merged.verifiedQuotes,
         llm_mode: merged.llmMode,
-        status: "pending_client",
+        status: brief.status === "needs_info" ? "pending_client" : brief.status,
         client_changes: nextChanges,
       },
       {
@@ -105,8 +114,8 @@ export async function POST(
   } catch (error) {
     console.error("[POST /api/briefs/[id]/reply] Error:", error);
     return NextResponse.json(
-      { error: "Failed to merge client reply." },
-      { status: 500 }
+      { error: error instanceof Error ? error.message : "Could not save the client reply. Try again." },
+      { status: 503 }
     );
   }
 }

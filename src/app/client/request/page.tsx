@@ -80,7 +80,6 @@ function ClientRequestContent() {
 
   useEffect(() => {
     if (session?.role !== "client") {
-      setLoading(false);
       return;
     }
 
@@ -181,75 +180,75 @@ function ClientRequestContent() {
         : "Your draft saves automatically";
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#1a1512] text-[#f8f5f2]">
+    <div className="min-h-screen flex flex-col bg-[#08090c] text-[#f2f4f7]">
       <Navbar />
       <main className="flex-1 px-6 py-12">
         {session?.role !== "client" ? (
           <div className="glass-panel mx-auto mt-12 max-w-xl rounded-3xl p-10 text-center">
             <h1 className="font-serif text-3xl">Sign in to save your request</h1>
-            <p className="mt-3 text-sm text-[#f8f5f2]/65">Your project draft and submitted requests are kept in your client account.</p>
+            <p className="mt-3 text-sm text-[#f2f4f7]/65">Your project draft and submitted requests are kept in your client account.</p>
             <Link href={`/login/client?redirect=${encodeURIComponent(`/client/request${requestedDraftId ? `?draft=${requestedDraftId}` : ""}`)}`} className="btn-luxury mt-6 inline-flex rounded-full px-6 py-3 text-xs uppercase tracking-widest">
               Client sign in / create account
             </Link>
           </div>
         ) : loading ? (
-          <div className="flex justify-center py-20 text-sm text-[#f8f5f2]/60"><Loader2 className="mr-2 h-5 w-5 animate-spin text-[#d4af37]" /> Loading your request...</div>
+          <div className="flex justify-center py-20 text-sm text-[#f2f4f7]/60"><Loader2 className="mr-2 h-5 w-5 animate-spin text-[#d5dae0]" /> Loading your request...</div>
         ) : (
           <div className="mx-auto w-full max-w-5xl space-y-8">
             <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
               <div>
-                <span className="text-[11px] uppercase tracking-[0.25em] text-[#e69c5d]">New project request</span>
+                <span className="text-[11px] uppercase tracking-[0.25em] text-[#9aa4af]">New project request</span>
                 <h1 className="mt-2 font-serif text-4xl">Tell us what you need</h1>
-                <p className="mt-2 text-sm text-[#f8f5f2]/65">We save your draft to your account as you work. The freelancer sees it after you submit.</p>
+                <p className="mt-2 text-sm text-[#f2f4f7]/65">We save your draft to your account as you work. The freelancer sees it after you submit.</p>
               </div>
-              <Link href="/client/dashboard" className="text-xs uppercase tracking-widest text-[#d4af37] hover:text-[#f8f5f2]">My requests</Link>
+              <Link href="/client/dashboard" className="text-xs uppercase tracking-widest text-[#d5dae0] hover:text-[#f2f4f7]">My requests</Link>
             </div>
 
             <form onSubmit={handleSubmit} className="glass-panel space-y-6 rounded-3xl p-6 sm:p-8">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
                 <div>
-                  <span className="text-[10px] uppercase tracking-[0.22em] text-[#d4af37]">Your client account</span>
+                  <span className="text-[10px] uppercase tracking-[0.22em] text-[#d5dae0]">Your client account</span>
                   <p className="mt-1 text-sm">{session.name} · {session.email}</p>
                 </div>
-                <div className="flex items-center gap-2 text-xs text-[#f8f5f2]/55" aria-live="polite">
-                  {saveState === "saved" ? <Check className="h-4 w-4 text-emerald-400" /> : <Save className="h-4 w-4 text-[#d4af37]" />}
+                <div className="flex items-center gap-2 text-xs text-[#f2f4f7]/55" aria-live="polite">
+                  {saveState === "saved" ? <Check className="h-4 w-4 text-emerald-400" /> : <Save className="h-4 w-4 text-[#d5dae0]" />}
                   {saveLabel}
                 </div>
               </div>
 
               {activeSpecialty && activeSpecialty.freelancers.length > 1 ? (
-                <label className="block space-y-2 text-xs text-[#f8f5f2]/65">
+                <label className="block space-y-2 text-xs text-[#f2f4f7]/65">
                   <span>Choose a freelancer</span>
-                  <select value={selectedFreelancerId} onChange={(event) => setSelectedFreelancerId(event.target.value)} className="w-full rounded-xl border border-white/15 bg-[#120e0c] px-4 py-3 text-sm text-[#f8f5f2]">
+                  <select value={selectedFreelancerId} onChange={(event) => setSelectedFreelancerId(event.target.value)} className="w-full rounded-xl border border-white/15 bg-[#0b0d10] px-4 py-3 text-sm text-[#f2f4f7]">
                     {activeSpecialty.freelancers.map((freelancer) => <option key={freelancer.id} value={freelancer.id}>{freelancer.name}</option>)}
                   </select>
                 </label>
               ) : null}
 
               <div>
-                <div className="mb-3 flex items-center gap-2 text-[11px] uppercase tracking-[0.2em] text-[#d4af37]"><Users className="h-4 w-4" /> Available specialties</div>
+                <div className="mb-3 flex items-center gap-2 text-[11px] uppercase tracking-[0.2em] text-[#d5dae0]"><Users className="h-4 w-4" /> Available specialties</div>
                 {specialties.length ? (
                   <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     {specialties.map((specialty) => {
                       const selected = specialty.specialty === selectedSpecialty;
                       return (
-                        <button key={specialty.specialty} type="button" onClick={() => { setSelectedSpecialty(specialty.specialty); setSelectedFreelancerId(specialty.freelancers[0]?.id ?? ""); }} className={`rounded-xl border p-4 text-left transition-colors ${selected ? "border-[#d4af37] bg-[#d4af37]/10" : "border-white/10 bg-black/20 hover:border-white/25"}`}>
-                          <span className="flex items-center justify-between gap-2 text-sm text-[#f8f5f2]">{specialty.specialty}{selected ? <Check className="h-4 w-4 text-[#d4af37]" /> : null}</span>
-                          <span className="mt-1 block text-[11px] text-[#f8f5f2]/50">{specialty.freelancerCount} available</span>
+                        <button key={specialty.specialty} type="button" onClick={() => { setSelectedSpecialty(specialty.specialty); setSelectedFreelancerId(specialty.freelancers[0]?.id ?? ""); }} className={`rounded-xl border p-4 text-left transition-colors ${selected ? "border-[#d5dae0] bg-[#d5dae0]/10" : "border-white/10 bg-black/20 hover:border-white/25"}`}>
+                          <span className="flex items-center justify-between gap-2 text-sm text-[#f2f4f7]">{specialty.specialty}{selected ? <Check className="h-4 w-4 text-[#d5dae0]" /> : null}</span>
+                          <span className="mt-1 block text-[11px] text-[#f2f4f7]/50">{specialty.freelancerCount} available</span>
                         </button>
                       );
                     })}
                   </div>
-                ) : <p className="text-sm text-[#f8f5f2]/55">No freelancers are registered yet.</p>}
+                ) : <p className="text-sm text-[#f2f4f7]/55">No freelancers are registered yet.</p>}
               </div>
 
-              <input type="text" value={title} onChange={(event) => setTitle(event.target.value)} onBlur={() => { if (title.trim() || sourceText.trim()) void queueDraftSave(currentPayload()); }} placeholder="Project title (optional)" className="w-full rounded-xl border border-white/15 bg-black/30 px-4 py-3 text-sm text-[#f8f5f2] placeholder:text-[#f8f5f2]/40" />
-              <textarea rows={7} value={sourceText} onChange={(event) => setSourceText(event.target.value)} onBlur={() => { if (title.trim() || sourceText.trim()) void queueDraftSave(currentPayload()); }} placeholder="Describe your project. Include any goals, pages, deliverables, dates, or budget details you already know." className="w-full resize-y rounded-xl border border-white/15 bg-black/30 p-4 text-sm leading-relaxed text-[#f8f5f2] placeholder:text-[#f8f5f2]/40" />
+              <input type="text" value={title} onChange={(event) => setTitle(event.target.value)} onBlur={() => { if (title.trim() || sourceText.trim()) void queueDraftSave(currentPayload()); }} placeholder="Project title (optional)" className="w-full rounded-xl border border-white/15 bg-black/30 px-4 py-3 text-sm text-[#f2f4f7] placeholder:text-[#f2f4f7]/40" />
+              <textarea rows={7} value={sourceText} onChange={(event) => setSourceText(event.target.value)} onBlur={() => { if (title.trim() || sourceText.trim()) void queueDraftSave(currentPayload()); }} placeholder="Describe your project. Include any goals, pages, deliverables, dates, or budget details you already know." className="w-full resize-y rounded-xl border border-white/15 bg-black/30 p-4 text-sm leading-relaxed text-[#f2f4f7] placeholder:text-[#f2f4f7]/40" />
 
               {error ? <div role="alert" className="flex items-center gap-2 rounded-xl border border-red-400/30 bg-red-500/10 px-4 py-3 text-xs text-red-200"><ShieldAlert className="h-4 w-4 shrink-0" />{error}</div> : null}
 
               <div className="flex flex-col justify-between gap-3 border-t border-white/10 pt-4 sm:flex-row sm:items-center">
-                <Link href="/client/dashboard" className="text-xs text-[#f8f5f2]/60 hover:text-[#f8f5f2]">Back to my requests</Link>
+                <Link href="/client/dashboard" className="text-xs text-[#f2f4f7]/60 hover:text-[#f2f4f7]">Back to my requests</Link>
                 <button type="submit" disabled={submitting || !selectedFreelancerId} className="btn-luxury inline-flex items-center justify-center gap-2 rounded-full px-7 py-3 text-xs font-semibold uppercase tracking-widest disabled:opacity-50">
                   {submitting ? <><Loader2 className="h-4 w-4 animate-spin" /> Submitting request...</> : <>Submit request <ArrowRight className="h-4 w-4" /></>}
                 </button>
@@ -264,7 +263,7 @@ function ClientRequestContent() {
 
 export default function ClientRequestPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#1a1512] py-20 text-center text-sm text-[#f8f5f2]/60">Loading request form...</div>}>
+    <Suspense fallback={<div className="min-h-screen bg-[#08090c] py-20 text-center text-sm text-[#f2f4f7]/60">Loading request form...</div>}>
       <ClientRequestContent />
     </Suspense>
   );

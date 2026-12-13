@@ -55,7 +55,7 @@ export default function DashboardPage() {
   }, []);
 
   useEffect(() => {
-    loadBriefs();
+    void Promise.resolve().then(loadBriefs);
 
     // Real-time SSE sync so any client data change immediately updates the dashboard
     const eventSource = new EventSource("/api/events");
@@ -116,17 +116,30 @@ export default function DashboardPage() {
   };
 
   const unreadCount = briefs.filter((b) => b.unread_by_freelancer).length;
-  const pendingRequestCount = briefs.filter((b) => b.status === "pending_client").length;
+  const pendingRequestCount = briefs.filter((b) => ["pending_client", "needs_info"].includes(b.status)).length;
+  const formatRequestStatus = (status: BriefRecord["status"]) => {
+    const labels: Record<BriefRecord["status"], string> = {
+      draft: "Draft",
+      pending_client: "Pending request",
+      needs_info: "Needs information",
+      accepted: "Accepted",
+      declined: "Declined",
+      in_progress: "In progress",
+      completed: "Completed",
+      locked: "Brief locked",
+    };
+    return labels[status];
+  };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#1a1512] text-[#f8f5f2]">
+    <div className="min-h-screen flex flex-col bg-[#08090c] text-[#f2f4f7]">
       <Navbar />
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-12">
         <div className="animate-fade-in flex flex-col justify-between gap-6 border-b border-white/10 pb-8 md:flex-row md:items-end">
           <div>
             <div className="flex flex-wrap items-center gap-3">
-              <span className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-[0.28em] text-[#d4af37]">
+              <span className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-[0.28em] text-[#d5dae0]">
                 <Sparkles className="h-3.5 w-3.5" />
                 Freelancer Command Center
               </span>
@@ -141,7 +154,7 @@ export default function DashboardPage() {
               </span>
 
               {unreadCount > 0 ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#d4af37]/50 bg-[#d4af37]/15 px-3 py-0.5 text-[10px] font-semibold uppercase tracking-widest text-[#d4af37]">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#d5dae0]/50 bg-[#d5dae0]/15 px-3 py-0.5 text-[10px] font-semibold uppercase tracking-widest text-[#d5dae0]">
                   <BellRing className="h-3 w-3 animate-bounce" />
                   {unreadCount} Client Update{unreadCount === 1 ? "" : "s"}
                 </span>
@@ -154,16 +167,16 @@ export default function DashboardPage() {
               ) : null}
             </div>
 
-            <h1 className="mt-2 font-serif text-4xl font-medium text-[#f8f5f2]">
+            <h1 className="mt-2 font-serif text-4xl font-medium text-[#f2f4f7]">
               Client Requests
             </h1>
 
-            <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-[#f8f5f2]/65">
+            <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-[#f2f4f7]/65">
               {activeSpecialty ? (
                 <>
                   <span>
                     Your registered specialty:{" "}
-                    <strong className="font-medium text-[#e69c5d]">
+                    <strong className="font-medium text-[#9aa4af]">
                       {activeSpecialty}
                     </strong>
                   </span>
@@ -173,7 +186,7 @@ export default function DashboardPage() {
                       setSpecInput(activeSpecialty);
                       setEditingSpec((prev) => !prev);
                     }}
-                    className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/5 px-2.5 py-0.5 text-[10px] uppercase tracking-widest text-[#d4af37] hover:bg-white/10"
+                    className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/5 px-2.5 py-0.5 text-[10px] uppercase tracking-widest text-[#d5dae0] hover:bg-white/10"
                   >
                     <Pencil className="h-2.5 w-2.5" />
                     Edit
@@ -196,7 +209,7 @@ export default function DashboardPage() {
                   value={specInput}
                   onChange={(e) => setSpecInput(e.target.value)}
                   placeholder="Enter your custom specialty..."
-                  className="rounded-full border border-[#d4af37]/40 bg-black/40 px-4 py-1.5 text-xs text-[#f8f5f2] outline-none focus:border-[#d4af37]"
+                  className="rounded-full border border-[#d5dae0]/40 bg-black/40 px-4 py-1.5 text-xs text-[#f2f4f7] outline-none focus:border-[#d5dae0]"
                 />
                 <button
                   type="submit"
@@ -227,21 +240,21 @@ export default function DashboardPage() {
 
         {loadError ? (
           <div className="glass-panel mt-12 rounded-3xl p-10 text-center">
-            <h2 className="font-serif text-2xl text-[#f8f5f2]">Your briefs could not load</h2>
-            <p className="mt-2 text-sm text-[#f8f5f2]/65">{loadError}</p>
+            <h2 className="font-serif text-2xl text-[#f2f4f7]">Your briefs could not load</h2>
+            <p className="mt-2 text-sm text-[#f2f4f7]/65">{loadError}</p>
             <Link href="/login/freelancer" className="btn-luxury-outline mt-5 inline-flex rounded-full px-5 py-2 text-xs uppercase tracking-widest">
               Freelancer sign in
             </Link>
           </div>
         ) : loading ? (
-          <div className="mt-16 flex items-center justify-center gap-3 text-sm text-[#f8f5f2]/60">
-            <Loader2 className="h-5 w-5 animate-spin text-[#d4af37]" />
+          <div className="mt-16 flex items-center justify-center gap-3 text-sm text-[#f2f4f7]/60">
+            <Loader2 className="h-5 w-5 animate-spin text-[#d5dae0]" />
             Loading studio ledger...
           </div>
         ) : briefs.length === 0 ? (
           <div className="glass-panel mt-12 rounded-3xl p-12 text-center">
-            <h2 className="font-serif text-2xl text-[#f8f5f2]">No Briefs Yet</h2>
-            <p className="mt-2 text-sm text-[#f8f5f2]/65">
+            <h2 className="font-serif text-2xl text-[#f2f4f7]">No Briefs Yet</h2>
+            <p className="mt-2 text-sm text-[#f2f4f7]/65">
               Paste your first client message above to run the 4-step Anti-Hallucination Pipeline.
             </p>
           </div>
@@ -267,13 +280,13 @@ export default function DashboardPage() {
                   style={{ animationDelay: `${idx * 60}ms` }}
                   className={`glass-card animate-fade-in rounded-2xl p-6 flex flex-col justify-between ${
                     brief.unread_by_freelancer
-                      ? "border-[#d4af37]/60 shadow-[0_0_28px_rgba(212,175,55,0.18)]"
+                      ? "border-[#d5dae0]/60 shadow-[0_0_28px_rgba(213,218,224,0.18)]"
                       : ""
                   }`}
                 >
                   <div>
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="rounded-full border border-[#d4af37]/35 bg-[#d4af37]/10 px-3 py-1 text-[10px] font-medium uppercase tracking-[0.2em] text-[#d4af37]">
+                      <span className="rounded-full border border-[#d5dae0]/35 bg-[#d5dae0]/10 px-3 py-1 text-[10px] font-medium uppercase tracking-[0.2em] text-[#d5dae0]">
                         {formatSpecialtyLabel(
                           brief.specialty,
                           brief.project_type
@@ -292,39 +305,35 @@ export default function DashboardPage() {
                           className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 text-[10px] uppercase tracking-widest ${
                             brief.status === "locked"
                               ? "border-emerald-400/35 bg-emerald-500/10 text-emerald-300"
-                              : "border-white/15 bg-black/30 text-[#f8f5f2]/70"
+                              : "border-white/15 bg-black/30 text-[#f2f4f7]/70"
                           }`}
                         >
                           {brief.status === "locked" ? (
                             <Lock className="h-3 w-3" />
                           ) : null}
-                          {brief.status === "pending_client"
-                            ? "Pending request"
-                            : brief.status === "locked"
-                              ? "Completed"
-                              : brief.status.replace("_", " ")}
+                          {formatRequestStatus(brief.status)}
                         </span>
                       </div>
                     </div>
 
-                    <h2 className="mt-4 font-serif text-2xl font-medium text-[#f8f5f2]">
+                    <h2 className="mt-4 font-serif text-2xl font-medium text-[#f2f4f7]">
                       {brief.title}
                     </h2>
 
                     {brief.client_name ? (
-                      <p className="mt-1 text-xs text-[#e69c5d]">
+                      <p className="mt-1 text-xs text-[#9aa4af]">
                         Client: {brief.client_name}
                         {brief.client_email ? ` (${brief.client_email})` : ""}
                       </p>
                     ) : null}
 
-                    <p className="mt-2 line-clamp-2 text-sm text-[#f8f5f2]/60">
+                    <p className="mt-2 line-clamp-2 text-sm text-[#f2f4f7]/60">
                       {brief.source_text}
                     </p>
 
                     {brief.client_notes ? (
-                      <div className="mt-3 rounded-xl border border-[#d4af37]/20 bg-[#d4af37]/5 px-3 py-2 text-xs text-[#f8f5f2]/80">
-                        <span className="font-semibold text-[#d4af37]">
+                      <div className="mt-3 rounded-xl border border-[#d5dae0]/20 bg-[#d5dae0]/5 px-3 py-2 text-xs text-[#f2f4f7]/80">
+                        <span className="font-semibold text-[#d5dae0]">
                           Client Notes:{" "}
                         </span>
                         {brief.client_notes}
@@ -343,7 +352,7 @@ export default function DashboardPage() {
                         <div className="text-lg font-semibold text-emerald-400">
                           {confirmed}
                         </div>
-                        <div className="text-[10px] uppercase tracking-wider text-[#f8f5f2]/50">
+                        <div className="text-[10px] uppercase tracking-wider text-[#f2f4f7]/50">
                           Green
                         </div>
                       </div>
@@ -351,7 +360,7 @@ export default function DashboardPage() {
                         <div className="text-lg font-semibold text-amber-400">
                           {amber}
                         </div>
-                        <div className="text-[10px] uppercase tracking-wider text-[#f8f5f2]/50">
+                        <div className="text-[10px] uppercase tracking-wider text-[#f2f4f7]/50">
                           Amber
                         </div>
                       </div>
@@ -359,16 +368,16 @@ export default function DashboardPage() {
                         <div className="text-lg font-semibold text-red-400">
                           {red}
                         </div>
-                        <div className="text-[10px] uppercase tracking-wider text-[#f8f5f2]/50">
+                        <div className="text-[10px] uppercase tracking-wider text-[#f2f4f7]/50">
                           Red
                         </div>
                       </div>
                       <div>
-                        <div className="flex items-center justify-center gap-1 text-lg font-semibold text-[#e69c5d]">
+                        <div className="flex items-center justify-center gap-1 text-lg font-semibold text-[#9aa4af]">
                           <Clock className="h-3.5 w-3.5" />
                           {riskHours}h
                         </div>
-                        <div className="text-[10px] uppercase tracking-wider text-[#f8f5f2]/50">
+                        <div className="text-[10px] uppercase tracking-wider text-[#f2f4f7]/50">
                           Risk
                         </div>
                       </div>
@@ -387,14 +396,14 @@ export default function DashboardPage() {
                     <div className="flex items-center gap-2">
                       <Link
                         href={`/client/brief/${brief.id}`}
-                        className="rounded-full border border-white/15 bg-white/5 px-3.5 py-2 text-[11px] uppercase tracking-wider text-[#f8f5f2]/75 hover:border-[#e69c5d]/50 hover:text-[#f8f5f2]"
+                        className="rounded-full border border-white/15 bg-white/5 px-3.5 py-2 text-[11px] uppercase tracking-wider text-[#f2f4f7]/75 hover:border-[#9aa4af]/50 hover:text-[#f2f4f7]"
                       >
                         Client View
                       </Link>
                       <button
                         type="button"
                         onClick={() => copyClientLink(brief.id)}
-                        className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3.5 py-2 text-[11px] uppercase tracking-wider text-[#d4af37] hover:bg-white/10"
+                        className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3.5 py-2 text-[11px] uppercase tracking-wider text-[#d5dae0] hover:bg-white/10"
                       >
                         {copiedId === brief.id ? (
                           <>
