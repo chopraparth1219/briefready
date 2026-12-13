@@ -269,6 +269,286 @@ body {
   box-shadow: 0 8px 24px -6px rgba(213, 218, 224, 0.25);
 }
 
+/* BriefReady's cinematic, message-to-brief landing scene */
+.brief-hero-stage {
+  background: #08090c;
+  isolation: isolate;
+}
+
+.brief-hero-warmth,
+.brief-hero-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.brief-hero-warmth {
+  z-index: -2;
+  background:
+    radial-gradient(ellipse at 13% 38%, rgba(183, 75, 44, 0.38), transparent 35%),
+    radial-gradient(ellipse at 84% 26%, rgba(123, 61, 76, 0.22), transparent 30%),
+    radial-gradient(ellipse at 68% 76%, rgba(20, 117, 125, 0.2), transparent 38%),
+    linear-gradient(118deg, #110c0c 0%, #08090c 48%, #080a10 100%);
+  animation: briefWarmthDrift 18s ease-in-out infinite alternate;
+}
+
+.brief-hero-vignette {
+  z-index: 1;
+  background:
+    linear-gradient(90deg, rgba(7, 8, 10, 0.45), transparent 45%, rgba(7, 8, 10, 0.2)),
+    linear-gradient(0deg, #08090c 0%, rgba(8, 9, 12, 0.04) 25%, rgba(8, 9, 12, 0.16) 100%);
+}
+
+.brief-motion-art {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  mask-image: linear-gradient(90deg, transparent 1%, #000 20%, #000 92%, transparent 100%);
+}
+
+.brief-motion-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.92;
+}
+
+.brief-motion-halo {
+  position: absolute;
+  left: 68%;
+  top: 49%;
+  width: min(43vw, 560px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(46, 210, 200, 0.09), rgba(71, 91, 188, 0.035) 46%, transparent 72%);
+  filter: blur(13px);
+  animation: briefHaloBreath 7s ease-in-out infinite;
+}
+
+.brief-hero-content {
+  animation: briefContentEnter 1s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+
+.brief-hero-kicker {
+  border: 1px solid rgba(221, 166, 128, 0.28);
+  background: rgba(14, 14, 17, 0.48);
+  color: rgba(255, 240, 226, 0.76);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 0 42px rgba(168, 79, 52, 0.12);
+}
+
+.brief-hero-title span {
+  background: linear-gradient(115deg, #fff2e6 2%, #e8ad83 34%, #8ce9dc 75%, #bea9ff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.brief-cta-primary {
+  border: 1px solid rgba(246, 195, 157, 0.84);
+  background: linear-gradient(128deg, #f2c09a 0%, #d78d6c 55%, #b76c59 100%);
+  color: #1a100d;
+  box-shadow: 0 8px 35px rgba(192, 105, 73, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.48);
+  transition: transform 300ms ease, box-shadow 300ms ease, filter 300ms ease;
+}
+
+.brief-cta-primary:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.08);
+  box-shadow: 0 12px 42px rgba(192, 105, 73, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+.brief-cta-secondary {
+  border: 1px solid rgba(204, 227, 231, 0.25);
+  background: rgba(12, 17, 20, 0.52);
+  color: rgba(247, 251, 252, 0.9);
+  backdrop-filter: blur(18px);
+  transition: border-color 300ms ease, background 300ms ease, transform 300ms ease;
+}
+
+.brief-cta-secondary:hover {
+  transform: translateY(-2px);
+  border-color: rgba(121, 224, 211, 0.6);
+  background: rgba(25, 59, 62, 0.42);
+}
+
+.brief-cta-text {
+  color: rgba(243, 238, 235, 0.65);
+  transition: color 250ms ease;
+}
+
+.brief-cta-text:hover {
+  color: #fff;
+}
+
+.brief-orbit-label {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  border: 1px solid rgba(220, 232, 231, 0.13);
+  border-radius: 999px;
+  background: rgba(8, 12, 15, 0.57);
+  color: rgba(245, 249, 248, 0.78);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  backdrop-filter: blur(16px);
+  animation: briefLabelFloat 7s ease-in-out infinite;
+}
+
+.brief-orbit-label--left {
+  left: max(4vw, calc((100vw - 1450px) / 2));
+  top: 39%;
+}
+
+.brief-orbit-label--right {
+  right: max(4vw, calc((100vw - 1450px) / 2));
+  top: 60%;
+  animation-delay: -3.4s;
+}
+
+.brief-orbit-index {
+  color: #78e1d2;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 9px;
+}
+
+.brief-orbit-line {
+  width: 27px;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(120, 225, 210, 0.66), transparent);
+}
+
+.brief-orbit-note {
+  color: rgba(245, 249, 248, 0.45);
+  font-size: 9px;
+}
+
+.brief-status-float {
+  position: absolute;
+  z-index: 2;
+  right: max(18vw, calc((100vw - 800px) / 2));
+  bottom: 14%;
+  display: flex;
+  gap: 6px;
+  padding: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  background: rgba(8, 10, 13, 0.68);
+  backdrop-filter: blur(16px);
+  animation: briefContentEnter 1s 0.35s both;
+}
+
+.brief-status-float span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px;
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 9px;
+  letter-spacing: 0.06em;
+}
+
+.brief-status-float i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  box-shadow: 0 0 12px currentColor;
+}
+
+.brief-hero-workspace {
+  border: 1px solid rgba(120, 225, 210, 0.18);
+  border-radius: 22px;
+  background: rgba(8, 12, 15, 0.64);
+  box-shadow: 0 25px 100px rgba(0, 0, 0, 0.36);
+  backdrop-filter: blur(16px);
+}
+
+.brief-scroll-cue svg {
+  animation: briefArrowDrift 2.4s ease-in-out infinite;
+}
+
+.brief-story-section {
+  position: relative;
+}
+
+.brief-story-section::before {
+  position: absolute;
+  z-index: -1;
+  inset: 5% -15% auto;
+  height: 420px;
+  content: "";
+  pointer-events: none;
+  background: radial-gradient(ellipse, rgba(31, 117, 123, 0.09), transparent 66%);
+}
+
+.brief-section-kicker {
+  color: #8ce3d5;
+}
+
+.brief-feature-card {
+  border: 1px solid rgba(218, 230, 232, 0.11);
+  background: linear-gradient(140deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.022));
+  box-shadow: 0 22px 56px rgba(0, 0, 0, 0.18);
+  transition: transform 400ms cubic-bezier(0.2, 0.75, 0.25, 1), border-color 400ms ease, background 400ms ease;
+}
+
+.brief-feature-card:hover {
+  transform: translateY(-5px);
+  border-color: rgba(116, 226, 212, 0.25);
+  background: linear-gradient(140deg, rgba(42, 124, 123, 0.11), rgba(255, 255, 255, 0.035));
+}
+
+@keyframes briefWarmthDrift {
+  from { filter: saturate(0.86); transform: scale(1); }
+  to { filter: saturate(1.12); transform: scale(1.06); }
+}
+
+@keyframes briefHaloBreath {
+  0%, 100% { opacity: 0.55; transform: translate(-50%, -50%) scale(0.94); }
+  50% { opacity: 1; transform: translate(-50%, -50%) scale(1.08); }
+}
+
+@keyframes briefContentEnter {
+  from { opacity: 0; transform: translateY(18px); filter: blur(7px); }
+  to { opacity: 1; transform: translateY(0); filter: blur(0); }
+}
+
+@keyframes briefLabelFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+@keyframes briefArrowDrift {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(4px); }
+}
+
+@media (max-width: 1100px) {
+  .brief-orbit-label,
+  .brief-status-float { display: none; }
+  .brief-motion-art { opacity: 0.64; mask-image: linear-gradient(180deg, #000 0%, #000 60%, transparent 95%); }
+  .brief-motion-halo { left: 50%; top: 41%; width: min(90vw, 520px); }
+}
+
+@media (max-width: 640px) {
+  .brief-hero-stage { min-height: 94svh; align-items: flex-start; padding-top: 15svh; padding-bottom: 12svh; }
+  .brief-motion-art { opacity: 0.5; }
+  .brief-motion-canvas { transform: translateY(-4%); }
+  .brief-hero-warmth { background:
+    radial-gradient(ellipse at 10% 22%, rgba(183, 75, 44, 0.34), transparent 38%),
+    radial-gradient(ellipse at 88% 50%, rgba(20, 117, 125, 0.18), transparent 38%),
+    linear-gradient(155deg, #110c0c, #08090c 54%, #080a10); }
+  .brief-hero-title { font-size: clamp(2.55rem, 12vw, 4.25rem); }
+  .brief-scroll-cue { margin-top: 2rem; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .chrome-motion-layer::before,
   .animate-ken-burns,
@@ -277,7 +557,17 @@ body {
   .animate-fade-in,
   .animate-fade-in-delay-1,
   .animate-fade-in-delay-2,
-  .animate-fade-in-delay-3 {
+    .animate-fade-in-delay-3,
+    .brief-hero-warmth,
+    .brief-hero-content,
+    .brief-orbit-label,
+    .brief-status-float,
+    .brief-motion-halo,
+    .brief-scroll-cue svg {
     animation: none !important;
   }
+
+  .brief-cta-primary,
+  .brief-cta-secondary,
+  .brief-feature-card { transition: none !important; }
 }
