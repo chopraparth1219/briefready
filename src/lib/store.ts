@@ -48,9 +48,6 @@ function mapStoredUser(row: Record<string, unknown>): StoredUserRecord {
     niche: (row.niche as Niche | null) ?? null,
     specialty: (row.specialty as string | null) ?? null,
     passwordHash: String(row.password_hash ?? row.passwordHash ?? ""),
-    email_verified_at: (row.email_verified_at as string | null) ?? null,
-    email_verification_token_hash: (row.email_verification_token_hash as string | null) ?? null,
-    email_verification_expires_at: (row.email_verification_expires_at as string | null) ?? null,
     created_at: String(row.created_at),
   };
 }
@@ -126,7 +123,6 @@ function createSeedUsers(): StoredUserRecord[] {
       niche: "design",
       specialty: "Brand Identity & Editorial Design",
       passwordHash: hashPassword("BriefReady!2026"),
-      email_verified_at: now,
       created_at: now,
     },
     {
@@ -137,7 +133,6 @@ function createSeedUsers(): StoredUserRecord[] {
       niche: "web_dev",
       specialty: "Full-Stack Next.js & Commerce Architecture",
       passwordHash: hashPassword("BriefReady!2026"),
-      email_verified_at: now,
       created_at: now,
     },
     {
@@ -148,7 +143,6 @@ function createSeedUsers(): StoredUserRecord[] {
       niche: "copywriting",
       specialty: "Executive Brand & Conversion Copywriting",
       passwordHash: hashPassword("BriefReady!2026"),
-      email_verified_at: now,
       created_at: now,
     },
     {
@@ -159,7 +153,6 @@ function createSeedUsers(): StoredUserRecord[] {
       niche: null,
       specialty: null,
       passwordHash: hashPassword("Client!2026"),
-      email_verified_at: now,
       created_at: now,
     },
   ];
@@ -474,9 +467,6 @@ function loadLocalDb(): LocalDatabase {
         parsed.users = parsed.users.map((u) => ({
           ...u,
           passwordHash: u.passwordHash || hashPassword("BriefReady!2026"),
-          email_verified_at: u.email_verified_at ?? (u.id.startsWith("demo-") ? new Date().toISOString() : null),
-          email_verification_token_hash: u.email_verification_token_hash ?? null,
-          email_verification_expires_at: u.email_verification_expires_at ?? null,
           specialty:
             u.specialty ??
             (u.role === "freelancer"
@@ -538,7 +528,7 @@ export async function findUserByEmail(
   if (supabase) {
     const { data, error } = await supabase
       .from("users")
-      .select("id,email,role,niche,specialty,full_name,password_hash,email_verified_at,email_verification_token_hash,email_verification_expires_at,created_at")
+      .select("id,email,role,niche,specialty,full_name,password_hash,created_at")
       .eq("email", cleanEmail)
       .maybeSingle();
     if (error) throw new Error(`Could not look up account: ${error.message}`);
@@ -557,7 +547,7 @@ export async function findUserById(
   if (supabase) {
     const { data, error } = await supabase
       .from("users")
-      .select("id,email,role,niche,specialty,full_name,password_hash,email_verified_at,email_verification_token_hash,email_verification_expires_at,created_at")
+      .select("id,email,role,niche,specialty,full_name,password_hash,created_at")
       .eq("id", id)
       .maybeSingle();
     if (error) throw new Error(`Could not load account: ${error.message}`);
@@ -565,71 +555,6 @@ export async function findUserById(
   }
   const db = loadLocalDb();
   return db.users.find((u) => u.id === id) ?? null;
-}
-
-export async function saveEmailVerificationChallenge(
-  userId: string,
-  tokenHash: string,
-  expiresAt: string
-): Promise<boolean> {
-  const supabase = getSupabaseServerClient();
-  if (supabase) {
-    const { data, error } = await supabase
-      .from("users")
-      .update({
-        email_verification_token_hash: tokenHash,
-        email_verification_expires_at: expiresAt,
-      })
-      .eq("id", userId)
-      .is("email_verified_at", null)
-      .select("id")
-      .maybeSingle();
-    if (error) throw new Error(`Could not prepare email verification: ${error.message}`);
-    return Boolean(data);
-  }
-
-  const db = loadLocalDb();
-  const user = db.users.find((item) => item.id === userId);
-  if (!user || user.email_verified_at) return false;
-  user.email_verification_token_hash = tokenHash;
-  user.email_verification_expires_at = expiresAt;
-  persistLocalDb(db);
-  return true;
-}
-
-export async function verifyUserEmailWithTokenHash(tokenHash: string): Promise<StoredUserRecord | null> {
-  const now = new Date().toISOString();
-  const supabase = getSupabaseServerClient();
-  if (supabase) {
-    const { data, error } = await supabase
-      .from("users")
-      .update({
-        email_verified_at: now,
-        email_verification_token_hash: null,
-        email_verification_expires_at: null,
-      })
-      .eq("email_verification_token_hash", tokenHash)
-      .is("email_verified_at", null)
-      .gt("email_verification_expires_at", now)
-      .select("id,email,role,niche,specialty,full_name,password_hash,email_verified_at,email_verification_token_hash,email_verification_expires_at,created_at")
-      .maybeSingle();
-    if (error) throw new Error(`Could not verify email: ${error.message}`);
-    return data ? mapStoredUser(data) : null;
-  }
-
-  const db = loadLocalDb();
-  const user = db.users.find((item) =>
-    item.email_verification_token_hash === tokenHash &&
-    item.email_verification_expires_at &&
-    item.email_verification_expires_at > now &&
-    !item.email_verified_at
-  );
-  if (!user) return null;
-  user.email_verified_at = now;
-  user.email_verification_token_hash = null;
-  user.email_verification_expires_at = null;
-  persistLocalDb(db);
-  return user;
 }
 
 export async function createUserRecord(input: {
@@ -659,9 +584,6 @@ export async function createUserRecord(input: {
     niche: inferredNiche,
     specialty: cleanSpecialty,
     passwordHash: hashPassword(input.password),
-    email_verified_at: null,
-    email_verification_token_hash: null,
-    email_verification_expires_at: null,
     created_at: new Date().toISOString(),
   };
 
@@ -679,7 +601,6 @@ export async function createUserRecord(input: {
       email: record.email,
       full_name: record.name,
       password_hash: record.passwordHash,
-      email_verified_at: null,
       created_at: record.created_at,
     });
     if (error) {

@@ -10,7 +10,7 @@ import {
 } from "@/lib/server-auth";
 
 const SigninSchema = z.object({
-  email: z.string().trim().email("Please enter a valid email address."),
+  email: z.string().trim().email("Please enter a valid email address.").refine((email) => email.toLowerCase().endsWith("@gmail.com"), "Use a Gmail address ending in @gmail.com."),
   password: z.string().min(1, "Please enter your password."),
   role: z.enum(["freelancer", "client"]).optional(),
 });
@@ -56,16 +56,6 @@ export async function POST(request: Request) {
           error: "Incorrect password. Please check your password and try again.",
         },
         { status: 401 }
-      );
-    }
-
-    if (!storedUser.email_verified_at) {
-      return NextResponse.json(
-        {
-          error: "Please verify your email before signing in. Open the link we emailed you or use Resend verification email below.",
-          code: "EMAIL_NOT_VERIFIED",
-        },
-        { status: 403 }
       );
     }
 

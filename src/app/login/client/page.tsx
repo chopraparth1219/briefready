@@ -34,8 +34,6 @@ function ClientLoginForm() {
   );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [resending, setResending] = useState(false);
-  const [verificationMessage, setVerificationMessage] = useState<string | null>(null);
 
   useEffect(() => {
     fetch("/api/specialties")
@@ -52,7 +50,6 @@ function ClientLoginForm() {
   const handleModeSwitch = (nextMode: "signin" | "signup") => {
     setMode(nextMode);
     setError(null);
-    setVerificationMessage(null);
     if (nextMode === "signup") setPassword("");
   };
 
@@ -62,20 +59,13 @@ function ClientLoginForm() {
     setError(null);
 
     try {
-      const result = await authenticateUser({
+      await authenticateUser({
         email,
         password,
         name: mode === "signup" ? name : undefined,
         role: "client",
         mode,
       });
-
-      if (result.verificationRequired) {
-        setMode("signin");
-        setVerificationMessage(`We sent a verification link to ${result.email}. Open it before signing in.`);
-        setLoading(false);
-        return;
-      }
 
       if (redirectParam?.startsWith("/")) {
         router.push(redirectParam);
@@ -91,26 +81,6 @@ function ClientLoginForm() {
     } catch (err) {
       setError(err instanceof Error ? err.message : "Authentication failed");
       setLoading(false);
-    }
-  };
-
-  const resendVerification = async () => {
-    setResending(true);
-    setError(null);
-    setVerificationMessage(null);
-    try {
-      const response = await fetch("/api/auth/verification/resend", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, role: "client" }),
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Could not send the email. Try again shortly.");
-      setVerificationMessage(data.message);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not send the email. Try again shortly.");
-    } finally {
-      setResending(false);
     }
   };
 
@@ -165,16 +135,17 @@ function ClientLoginForm() {
 
         <div>
           <label className="mb-1.5 block text-[11px] uppercase tracking-[0.22em] text-[#f2f4f7]/70">
-            Email Address
+            Gmail Address
           </label>
           <input
             type="email"
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="you@company.com"
+            placeholder="you@gmail.com"
             className="w-full rounded-xl border border-white/15 bg-black/35 px-4 py-3 text-sm text-[#f2f4f7] placeholder-[#f2f4f7]/35 outline-none focus:border-[#d5dae0]"
           />
+          <p className="mt-1.5 text-[11px] text-[#f2f4f7]/50">Use an address ending in @gmail.com.</p>
         </div>
 
         <div>
@@ -263,7 +234,7 @@ function ClientLoginForm() {
           {loading ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" />
-              Verifying Credentials...
+              {mode === "signup" ? "Creating account…" : "Signing in…"}
             </>
           ) : (
             <>
@@ -277,11 +248,6 @@ function ClientLoginForm() {
           )}
         </button>
       </form>
-
-      {verificationMessage ? <p role="status" className="mt-4 rounded-xl border border-emerald-300/25 bg-emerald-300/10 p-3 text-xs leading-relaxed text-emerald-100">{verificationMessage}</p> : null}
-      <button type="button" onClick={resendVerification} disabled={resending || !email.trim()} className="mt-4 w-full text-center text-xs text-[#9aa4af] underline-offset-4 hover:text-white hover:underline disabled:opacity-50">
-        {resending ? "Sending verification email…" : "Resend verification email"}
-      </button>
 
       <p className="mt-6 text-center text-xs text-[#f2f4f7]/50">
         Are you a studio freelancer?{" "}
