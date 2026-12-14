@@ -49,6 +49,7 @@ For a local UI demo without an AI key, set `MOCK_LLM=1`. These deterministic dem
 | `AUTH_SECRET` | Yes | Long random secret for signing sessions |
 | `DEEPSEEK_API_KEY` | Yes for AI | DeepSeek API key for extraction, questions, assumptions, and scope analysis |
 | `MOCK_LLM` | No | Set to `1` only for an explicitly labeled local demo; leave unset or `0` for AI mode |
+| `API_BACKEND_URL` | Yes for split Render/Vercel hosting | Render service URL, set on Vercel only so `/api/*` requests are proxied to Render |
 
 Set these in the hosting provider's server environment settings as well as locally. Do not commit `.env.local` or production secrets.
 
@@ -59,6 +60,15 @@ Set these in the hosting provider's server environment settings as well as local
 3. Run `src/lib/supabase/migrations.sql` and `src/lib/supabase/round3_migration.sql` in Supabase SQL Editor if they have not already been applied.
 4. Redeploy after environment variables and database setup are ready.
 5. Create one Gmail-address client account and one Gmail-address freelancer account, then submit a request, answer a generated question, check both dashboards, send a chat message from each account, accept the request, resolve remaining questions, lock and download the PDF, then submit and review a scope proposal.
+
+## Deploy the API on Render and the web app on Vercel
+
+The same Next.js project runs as a web service on Render. Set `API_BACKEND_URL` in Vercel to the Render service URL; the Vercel deployment then proxies `/api/*` requests to Render. Keep Supabase as the persistent data store.
+
+1. In Render, create a Blueprint from this repository and select `render.yaml`. Set the prompted `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `AUTH_SECRET`, and `DEEPSEEK_API_KEY` values. Use the same Supabase project and authentication secret as the existing deployment.
+2. Wait for the `briefready-api` service to deploy and for `/api/health` to report `{ "ok": true }`. Copy its `https://…onrender.com` URL.
+3. In Vercel, add `API_BACKEND_URL` with that Render URL in Production, then redeploy the Vercel frontend. `/api/*`, including session cookies and the live event stream, will be served through the Render API.
+4. For a warm hackathon demo on Render Free, create an account at [RenderPing](https://renderping.amudhanmohan.in/), add the Render service's `/api/health` URL, and select a 10-minute interval. RenderPing is an independent third-party service; a ping can reduce cold starts but does not provide an uptime guarantee.
 
 ## Checks
 

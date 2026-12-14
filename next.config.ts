@@ -1,7 +1,19 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  async rewrites() {
+    const backendUrl = process.env.API_BACKEND_URL?.trim().replace(/\/+$/, "");
+    if (!backendUrl) return [];
+
+    return {
+      beforeFiles: [
+        {
+          source: "/api/:path*",
+          destination: `${backendUrl}/api/:path*`,
+        },
+      ],
+    };
+  },
   turbopack: {
     rules: {
       "*.css": {
