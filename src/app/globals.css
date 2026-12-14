@@ -39,6 +39,103 @@ body {
   overflow-x: hidden;
 }
 
+.briefready-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 50% 48%, rgba(213, 218, 224, 0.1), transparent 36%),
+    #08090c;
+  animation: briefready-intro-exit 3.2s ease-in-out both;
+}
+
+.briefready-intro-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  animation: briefready-wordmark 3.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.briefready-intro-mark {
+  display: grid;
+  width: 3rem;
+  height: 3rem;
+  place-items: center;
+  margin-bottom: 1.2rem;
+  color: #d5dae0;
+  border: 1px solid rgba(213, 218, 224, 0.48);
+  border-radius: 9999px;
+  background: rgba(213, 218, 224, 0.08);
+  box-shadow: 0 0 42px rgba(213, 218, 224, 0.12);
+}
+
+.briefready-intro-mark svg {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+
+.briefready-intro-title {
+  margin: 0;
+  color: #f2f4f7;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: clamp(2rem, 7vw, 3.4rem);
+  font-weight: 500;
+  letter-spacing: 0.28em;
+  text-indent: 0.28em;
+  text-shadow: 0 0 38px rgba(213, 218, 224, 0.2);
+}
+
+.briefready-intro-caption {
+  margin: 0.7rem 0 0;
+  color: rgba(242, 244, 247, 0.55);
+  font-size: 0.65rem;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+}
+
+.briefready-intro-progress {
+  width: 7rem;
+  height: 1px;
+  margin-top: 2rem;
+  overflow: hidden;
+  background: rgba(213, 218, 224, 0.16);
+}
+
+.briefready-intro-progress::after {
+  display: block;
+  width: 100%;
+  height: 100%;
+  content: "";
+  background: #d5dae0;
+  transform: scaleX(0);
+  transform-origin: left;
+  animation: briefready-progress 2.4s ease-in-out both;
+}
+
+@keyframes briefready-intro-exit {
+  0%, 72% { opacity: 1; }
+  100% { opacity: 0; visibility: hidden; }
+}
+
+@keyframes briefready-wordmark {
+  0% { opacity: 0; transform: translateY(12px) scale(0.98); filter: blur(9px); }
+  24% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+  76% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+  100% { opacity: 0; transform: translateY(-8px) scale(1.015); filter: blur(7px); }
+}
+
+@keyframes briefready-progress {
+  to { transform: scaleX(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .briefready-intro { display: none; }
+}
+
 .chrome-motion-layer {
   overflow: hidden;
   background:
