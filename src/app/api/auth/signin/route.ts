@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { findUserByEmail } from "@/lib/store";
+import { createUserRecord, findUserByEmail } from "@/lib/store";
+import { DEMO_ACCOUNTS } from "@/lib/demo-accounts";
 import {
   SESSION_COOKIE_NAME,
   assertAuthConfigured,
@@ -15,6 +16,24 @@ const SigninSchema = z.object({
   role: z.enum(["freelancer", "client"]).optional(),
 });
 
+async function ensureDemoAccountsExist() {
+  for (const account of Object.values(DEMO_ACCOUNTS)) {
+    if (await findUserByEmail(account.email)) continue;
+    try {
+      await createUserRecord({
+        email: account.email,
+        password: account.password,
+        name: account.name,
+        role: account.role,
+        specialty: account.specialty,
+      });
+    } catch (error) {
+      // Another first-time demo sign-in may have created this shared account.
+      if (!(error instanceof Error) || !error.message.includes("already exists")) throw error;
+    }
+  }
+}
+
 export async function POST(request: Request) {
   try {
     assertAuthConfigured();
@@ -27,6 +46,14 @@ export async function POST(request: Request) {
         { status: 400 }
       );
     }
+
+    const matchingDemo = Object.values(DEMO_ACCOUNTS).find(
+      (account) =>
+        account.role === parsed.data.role &&
+        account.email === parsed.data.email.toLowerCase() &&
+        account.password === parsed.data.password
+    );
+    if (matchingDemo) await ensureDemoAccountsExist();
 
     const storedUser = await findUserByEmail(parsed.data.email);
     if (!storedUser) {

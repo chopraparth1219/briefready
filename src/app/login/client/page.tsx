@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { authenticateUser } from "@/lib/auth";
+import { DEMO_ACCOUNTS } from "@/lib/demo-accounts";
 import type { SpecialtySummary } from "@/lib/types";
 
 function ClientLoginForm() {
@@ -34,6 +35,13 @@ function ClientLoginForm() {
   );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const fillDemoCredentials = () => {
+    setMode("signin");
+    setEmail(DEMO_ACCOUNTS.client.email);
+    setPassword(DEMO_ACCOUNTS.client.password);
+    setError(null);
+  };
 
   useEffect(() => {
     fetch("/api/specialties")
@@ -248,6 +256,16 @@ function ClientLoginForm() {
           )}
         </button>
       </form>
+
+      {mode === "signin" ? (
+        <div className="mt-5 rounded-2xl border border-[#d5dae0]/20 bg-[#d5dae0]/[0.05] p-4">
+          <p className="text-xs font-medium text-white">Explore the client demo</p>
+          <p className="mt-1 text-[11px] leading-relaxed text-white/50">This is a shared demo account. Demo activity may be visible to other visitors.</p>
+          <button type="button" onClick={fillDemoCredentials} className="mt-3 w-full rounded-full border border-[#d5dae0]/30 px-4 py-2.5 text-[10px] font-semibold uppercase tracking-widest text-[#d5dae0] transition hover:bg-white/10">
+            Autofill demo email and password
+          </button>
+        </div>
+      ) : null}
 
       <p className="mt-6 text-center text-xs text-[#f2f4f7]/50">
         Are you a studio freelancer?{" "}

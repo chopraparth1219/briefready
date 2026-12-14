@@ -13,6 +13,8 @@ BriefReady turns a client request into an evidence-based project brief. It highl
 
 The red, amber, and green status legend appears in both portals. AI-generated assumptions are suggestions for the client to confirm; they are not treated as client facts until approved.
 
+Both sign-in pages include a button to autofill a shared demo account. On the first valid demo sign-in, the server creates both demo users in the configured store so a reviewer can try the client-to-freelancer request flow. Demo activity is shared between visitors; do not enter private information in these accounts.
+
 ## Architecture
 
 - **Web:** Next.js App Router, React, TypeScript, Tailwind CSS. The dark graphite and silver motion theme respects reduced-motion settings.
