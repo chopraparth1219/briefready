@@ -3,7 +3,7 @@
 import React, { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowRight, Check, Loader2, Save, ShieldAlert, Users } from "lucide-react";
+import { ArrowRight, Check, Loader2, Mail, Save, ShieldAlert, Users } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { useStoredSession } from "@/lib/auth";
 import type { SpecialtySummary } from "@/lib/types";
@@ -138,6 +138,7 @@ function ClientRequestContent() {
   }, [session?.role, selectedFreelancerId, selectedSpecialty, title, sourceText, queueDraftSave]);
 
   const activeSpecialty = specialties.find((item) => item.specialty === selectedSpecialty);
+  const selectedFreelancer = activeSpecialty?.freelancers.find((item) => item.id === selectedFreelancerId);
   const currentPayload = (): DraftPayload => ({
     freelancerId: selectedFreelancerId,
     specialty: selectedSpecialty,
@@ -220,9 +221,25 @@ function ClientRequestContent() {
                 <label className="block space-y-2 text-xs text-[#f2f4f7]/65">
                   <span>Choose a freelancer</span>
                   <select value={selectedFreelancerId} onChange={(event) => setSelectedFreelancerId(event.target.value)} className="w-full rounded-xl border border-white/15 bg-[#0b0d10] px-4 py-3 text-sm text-[#f2f4f7]">
-                    {activeSpecialty.freelancers.map((freelancer) => <option key={freelancer.id} value={freelancer.id}>{freelancer.name}</option>)}
+                    {activeSpecialty.freelancers.map((freelancer) => <option key={freelancer.id} value={freelancer.id}>{freelancer.name} · {freelancer.email} · {activeSpecialty.specialty}</option>)}
                   </select>
                 </label>
+              ) : null}
+
+              {selectedFreelancer ? (
+                <section className="rounded-2xl border border-[#d5dae0]/25 bg-[#d5dae0]/[0.06] p-4 sm:p-5" aria-label="Selected freelancer details">
+                  <p className="text-[10px] uppercase tracking-[0.22em] text-[#d5dae0]">Selected freelancer</p>
+                  <div className="mt-2 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                    <div>
+                      <h2 className="font-serif text-xl text-white">{selectedFreelancer.name}</h2>
+                      <p className="mt-1 text-xs text-white/60">{activeSpecialty?.specialty}</p>
+                    </div>
+                    <a href={`mailto:${selectedFreelancer.email}`} className="inline-flex items-center gap-2 text-sm text-[#d5dae0] hover:text-white">
+                      <Mail className="h-4 w-4" /> {selectedFreelancer.email}
+                    </a>
+                  </div>
+                  {activeSpecialty && activeSpecialty.freelancers.length > 1 ? <p className="mt-3 text-[11px] text-white/45">You can switch to another freelancer with this specialty using the list above.</p> : null}
+                </section>
               ) : null}
 
               <div>
@@ -234,7 +251,10 @@ function ClientRequestContent() {
                       return (
                         <button key={specialty.specialty} type="button" onClick={() => { setSelectedSpecialty(specialty.specialty); setSelectedFreelancerId(specialty.freelancers[0]?.id ?? ""); }} className={`rounded-xl border p-4 text-left transition-colors ${selected ? "border-[#d5dae0] bg-[#d5dae0]/10" : "border-white/10 bg-black/20 hover:border-white/25"}`}>
                           <span className="flex items-center justify-between gap-2 text-sm text-[#f2f4f7]">{specialty.specialty}{selected ? <Check className="h-4 w-4 text-[#d5dae0]" /> : null}</span>
-                          <span className="mt-1 block text-[11px] text-[#f2f4f7]/50">{specialty.freelancerCount} available</span>
+                          <span className="mt-1 block text-[11px] text-[#f2f4f7]/50">
+                            {specialty.freelancerCount} available
+                            {specialty.freelancerCount === 1 && specialty.freelancers[0] ? ` · ${specialty.freelancers[0].name} · ${specialty.freelancers[0].email}` : " · choose a person from the list above"}
+                          </span>
                         </button>
                       );
                     })}

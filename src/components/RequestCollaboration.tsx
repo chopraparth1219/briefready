@@ -64,6 +64,19 @@ export function RequestCollaboration({
   const pendingMessageId = useRef("");
   const pendingSubmissionId = useRef("");
   const messageListRef = useRef<HTMLDivElement>(null);
+  const suggestedQuestions = session?.role === "client"
+    ? [
+        "Can you share an example of a similar project you have completed?",
+        "What approach would you recommend for the first version?",
+        "What timeline and milestones do you suggest?",
+        "What materials or access will you need from me to begin?",
+      ]
+    : [
+        "Who is the main audience, and what should they be able to do first?",
+        "Which pages or features are essential for the first launch?",
+        "Do you already have copy, images, branding, or other content ready?",
+        "Are there existing services or accounts this project must connect to?",
+      ];
 
   const loadMessages = useCallback(async () => {
     const response = await fetch("/api/briefs/" + brief.id + "/messages", { cache: "no-store" });
@@ -233,7 +246,7 @@ export function RequestCollaboration({
         </div>
       </section>
 
-      <section className="glass-panel overflow-hidden rounded-2xl">
+      <section id="project-chat" className="glass-panel overflow-hidden rounded-2xl">
         <div className="flex items-center gap-3 border-b border-white/10 px-5 py-4 sm:px-6">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-sky-200/25 bg-sky-200/10 text-sky-100"><MessageCircle className="h-5 w-5" /></div>
           <div><h2 className="font-serif text-xl text-white">Project chat</h2><p className="text-xs text-white/55">Private to this client and assigned freelancer. Messages are saved with the request.</p></div>
@@ -246,6 +259,7 @@ export function RequestCollaboration({
             return <div key={message.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}><div className={`max-w-[88%] rounded-2xl border px-4 py-3 sm:max-w-[75%] ${mine ? "border-sky-200/20 bg-sky-100/10" : "border-white/10 bg-black/20"}`}><div className="flex items-center gap-2 text-[10px] text-white/50"><span className="font-semibold text-white/75">{message.sender_name}</span><span>{message.sender_role === "client" ? "Client" : "Freelancer"}</span><time dateTime={message.created_at}>{new Date(message.created_at).toLocaleString()}</time></div><p className="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-white/90">{message.body}</p></div></div>;
           })}
         </div>
+        {!readOnly ? <div className="border-t border-white/10 px-4 pt-4 sm:px-6"><p className="mb-2 text-[10px] uppercase tracking-[0.18em] text-white/45">{session?.role === "client" ? "Questions to ask your freelancer" : "Helpful questions for your client"}</p><div className="flex flex-wrap gap-2">{suggestedQuestions.map((question) => <button key={question} type="button" onClick={() => setMessageText(question)} className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-left text-[11px] text-white/65 transition hover:border-sky-100/35 hover:text-white">{question}</button>)}</div></div> : null}
         {readOnly ? <p className="border-t border-white/10 px-5 py-4 text-xs text-white/45 sm:px-6">Read-only view: project messages cannot be sent here.</p> : <form onSubmit={sendMessage} className="flex flex-col gap-2 border-t border-white/10 p-4 sm:flex-row sm:items-end sm:px-6">
           <label className="sr-only" htmlFor="project-chat-message">Write a project message</label>
           <textarea id="project-chat-message" rows={2} maxLength={4000} value={messageText} onChange={(event) => setMessageText(event.target.value)} placeholder="Write a message to the other participant..." className="min-h-[54px] flex-1 resize-y rounded-xl border border-white/15 bg-black/30 px-4 py-3 text-sm text-white outline-none placeholder:text-white/35 focus:border-sky-100/50" />

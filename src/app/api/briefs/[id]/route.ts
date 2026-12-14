@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
-import { getBriefById, getVersionsForBrief, markBriefRead } from "@/lib/store";
+import { getBriefById, getFreelancerContactById, getVersionsForBrief, markBriefRead } from "@/lib/store";
 import { buildReportFromBrief } from "@/lib/pipeline";
 import { getServerSession } from "@/lib/server-auth";
+import { hasFreelancerAccepted } from "@/lib/brief-workflow";
 
 export async function GET(
   _request: Request,
@@ -23,6 +24,17 @@ export async function GET(
     const isClientOwner = session.role === "client" && brief.client_id === session.userId;
     if (!isFreelancerOwner && !isClientOwner) {
       return NextResponse.json({ error: "Brief not found." }, { status: 404 });
+    }
+
+    if (session.role === "client") {
+      const freelancer = await getFreelancerContactById(brief.freelancer_id);
+      brief.assigned_freelancer = freelancer
+        ? {
+            ...freelancer,
+            specialty: freelancer.specialty || brief.specialty,
+            email: hasFreelancerAccepted(brief) ? freelancer.email : null,
+          }
+        : null;
     }
 
     const report = buildReportFromBrief(brief);

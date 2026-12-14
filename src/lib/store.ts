@@ -11,6 +11,7 @@ import type {
   BriefStatus,
   BriefVersion,
   GapItem,
+  FreelancerContact,
   Niche,
   SpecialtySummary,
   StoredUserRecord,
@@ -699,6 +700,35 @@ export async function getAvailableSpecialties(): Promise<SpecialtySummary[]> {
   return Array.from(map.values());
 }
 
+export async function getFreelancerContactById(userId: string): Promise<FreelancerContact | null> {
+  const supabase = getSupabaseServerClient();
+  if (supabase) {
+    const { data, error } = await supabase
+      .from("users")
+      .select("id,email,full_name,specialty")
+      .eq("id", userId)
+      .eq("role", "freelancer")
+      .maybeSingle();
+    if (error) throw new Error(`Could not load freelancer profile: ${error.message}`);
+    if (!data) return null;
+    return {
+      id: String(data.id),
+      name: String(data.full_name ?? "Freelancer"),
+      email: String(data.email),
+      specialty: String(data.specialty ?? "Freelancer"),
+    };
+  }
+
+  const user = loadLocalDb().users.find((record) => record.id === userId && record.role === "freelancer");
+  if (!user) return null;
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    specialty: user.specialty ?? "Freelancer",
+  };
+}
+
 /* ========================= BRIEFS STORE ========================= */
 
 export async function listBriefs(freelancerId?: string): Promise<BriefRecord[]> {
@@ -858,12 +888,15 @@ export async function saveClientRequestDraft(input: {
   if (supabase) {
     const { data: freelancer, error: freelancerError } = await supabase
       .from("users")
-      .select("id")
+      .select("id,specialty")
       .eq("id", input.freelancerId)
       .eq("role", "freelancer")
       .maybeSingle();
     if (freelancerError) throw new Error(`Could not verify freelancer: ${freelancerError.message}`);
     if (!freelancer) throw new Error("Select an available freelancer before saving this request.");
+    if (String(freelancer.specialty ?? "").trim().toLowerCase() !== specialty.toLowerCase()) {
+      throw new Error("The selected freelancer does not match this specialty. Choose them again and retry.");
+    }
 
     const values = {
       title,
@@ -913,6 +946,9 @@ export async function saveClientRequestDraft(input: {
   const client = localDb.users.find((user) => user.id === input.clientId && user.role === "client");
   const freelancer = localDb.users.find((user) => user.id === input.freelancerId && user.role === "freelancer");
   if (!client || !freelancer) throw new Error("Your account or selected freelancer could not be found.");
+  if (freelancer.specialty?.trim().toLowerCase() !== specialty.toLowerCase()) {
+    throw new Error("The selected freelancer does not match this specialty. Choose them again and retry.");
+  }
 
   const record: BriefRecord = {
     id: input.id ?? crypto.randomUUID(),

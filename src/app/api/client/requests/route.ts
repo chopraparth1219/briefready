@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { findUserById, listClientRequests, saveClientRequestDraft } from "@/lib/store";
+import { findUserById, getAvailableSpecialties, listClientRequests, saveClientRequestDraft } from "@/lib/store";
 import { getServerSession } from "@/lib/server-auth";
+import { hasFreelancerAccepted } from "@/lib/brief-workflow";
 
 const DraftSchema = z.object({
   id: z.string().optional(),
@@ -25,7 +26,26 @@ export async function GET() {
       return NextResponse.json({ error: "Client sign-in required." }, { status: 401 });
     }
     const requests = await listClientRequests(activeClient.user.id);
-    return NextResponse.json({ requests });
+    const directory = await getAvailableSpecialties();
+    const freelancerById = new Map(
+      directory.flatMap((group) => group.freelancers.map((freelancer) => [
+        freelancer.id,
+        { ...freelancer, specialty: group.specialty },
+      ] as const))
+    );
+    return NextResponse.json({
+      requests: requests.map((brief) => ({
+        ...brief,
+        assigned_freelancer: (() => {
+          const freelancer = freelancerById.get(brief.freelancer_id);
+          if (!freelancer) return null;
+          return {
+            ...freelancer,
+            email: hasFreelancerAccepted(brief) ? freelancer.email : null,
+          };
+        })(),
+      })),
+    });
   } catch (error) {
     console.error("[GET /api/client/requests] Error:", error);
     return NextResponse.json(

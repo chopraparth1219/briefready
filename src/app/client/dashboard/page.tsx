@@ -2,9 +2,10 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Clock3, FileText, Loader2, Plus } from "lucide-react";
+import { ArrowRight, ChevronDown, Clock3, FileText, Loader2, Mail, Plus, UserRound } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { useStoredSession } from "@/lib/auth";
+import { hasFreelancerAccepted } from "@/lib/brief-workflow";
 import { formatSpecialtyLabel } from "@/lib/checklists";
 import type { BriefRecord } from "@/lib/types";
 
@@ -31,16 +32,29 @@ export default function ClientDashboardPage() {
       return;
     }
 
-    fetch("/api/client/requests", { cache: "no-store" })
-      .then(async (response) => {
+    let active = true;
+    const loadRequests = async () => {
+      try {
+        const response = await fetch("/api/client/requests", { cache: "no-store" });
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || "Could not load your requests.");
-        setRequests(data.requests ?? []);
-      })
-      .catch((loadError) => {
-        setError(loadError instanceof Error ? loadError.message : "Could not load your requests.");
-      })
-      .finally(() => setLoading(false));
+        if (active) {
+          setRequests(data.requests ?? []);
+          setError(null);
+        }
+      } catch (loadError) {
+        if (active) setError(loadError instanceof Error ? loadError.message : "Could not load your requests.");
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+
+    void loadRequests();
+    const refresh = window.setInterval(() => void loadRequests(), 15000);
+    return () => {
+      active = false;
+      window.clearInterval(refresh);
+    };
   }, [session?.id, session?.role]);
 
   return (
@@ -92,6 +106,19 @@ export default function ClientDashboardPage() {
                   </div>
                   <h2 className="mt-4 font-serif text-2xl">{request.title}</h2>
                   <p className="mt-1 text-xs text-[#9aa4af]">{formatSpecialtyLabel(request.specialty, request.project_type)}</p>
+                  {request.assigned_freelancer ? (
+                    <details className="group mt-4 rounded-xl border border-white/10 bg-black/20 p-3.5">
+                      <summary className="flex cursor-pointer list-none items-center gap-1.5 text-[10px] uppercase tracking-[0.16em] text-[#d5dae0]">
+                        <UserRound className="h-3.5 w-3.5" /> Freelancer details · {request.assigned_freelancer.name}
+                        <ChevronDown className="ml-auto h-3.5 w-3.5 transition-transform group-open:rotate-180" />
+                      </summary>
+                      <p className="mt-3 text-sm font-medium text-white">{request.assigned_freelancer.name}</p>
+                      <p className="mt-0.5 text-xs text-white/55">{request.assigned_freelancer.specialty}</p>
+                      {hasFreelancerAccepted(request) && request.assigned_freelancer.email ? (
+                        <a href={`mailto:${request.assigned_freelancer.email}`} className="mt-2 inline-flex items-center gap-1.5 break-all text-xs text-[#d5dae0] hover:text-white"><Mail className="h-3.5 w-3.5 shrink-0" />{request.assigned_freelancer.email}</a>
+                      ) : <p className="mt-2 text-[11px] text-white/40">Their email will appear here after they accept.</p>}
+                    </details>
+                  ) : null}
                   <p className="mt-3 line-clamp-3 whitespace-pre-wrap text-sm leading-relaxed text-[#f2f4f7]/60">
                     {request.source_text || "Add your project details to this draft."}
                   </p>

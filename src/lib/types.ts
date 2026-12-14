@@ -100,6 +100,14 @@ export interface BriefRecord {
   gaps: GapItem[];
   verified_quotes: VerifiedQuoteItem[];
   llm_mode: "deepseek" | "mock";
+  assigned_freelancer?: FreelancerContact | null;
+}
+
+export interface FreelancerContact {
+  id: string;
+  name: string;
+  email: string | null;
+  specialty: string;
 }
 
 export interface BriefVersion {
